@@ -1,19 +1,22 @@
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI
+from pydantic import ValidationError
 
 from app.routes.productos import (
     Product,
+    ProductInput,
+    ProductKind,
     ProductVariant,
+    ProductVariantInput,
     _normalized_variants,
-    _validate_product_input,
+    router,
 )
 
 
 def test_variant_contract_ignores_quantity_override():
     variant_data = _normalized_variants([{
-        "variant_type": "Rojo",
         "quantity": 3,
         "quantity_override": False,
         "photos": [],
@@ -21,7 +24,6 @@ def test_variant_contract_ignores_quantity_override():
     }])[0]
 
     variant = ProductVariant(
-        variant_type=variant_data["variant_type"],
         quantity=variant_data["quantity"],
         photos=variant_data["photos"],
         is_showcase=variant_data["is_showcase"],
@@ -42,7 +44,6 @@ def test_variant_contract_ignores_quantity_override():
     assert "description" not in serialized
 
     other_variant = ProductVariant(
-        variant_type="Azul",
         quantity=5,
         photos=[],
         is_showcase=False,
@@ -69,22 +70,21 @@ def test_variant_contract_ignores_quantity_override():
 
 
 def test_color_data_is_kept_only_for_color_variants():
-    color_data = {"example": ["arbitrary", "JSON"]}
+    color_data = ["#ff0000", "#0000ff"]
     color_variants = _normalized_variants([
-        {"variant_type": "#ff0000", "color_data": color_data},
-        {"variant_type": "#0000ff"},
-    ], "color")
+        {"color_data": color_data},
+        {},
+    ], ProductKind.COLOR)
     named_variants = _normalized_variants([
-        {"variant_type": "Rojo", "color_data": color_data},
-        {"variant_type": "Azul"},
-    ], "name")
+        {"color_data": color_data},
+        {},
+    ], ProductKind.NAME)
 
     assert color_variants[0]["color_data"] == color_data
     assert color_variants[1]["color_data"] is None
     assert all(variant["color_data"] is None for variant in named_variants)
 
     variant = ProductVariant(
-        variant_type="#ff0000",
         quantity=1,
         photos=[],
         color_data=color_data,
@@ -94,36 +94,31 @@ def test_color_data_is_kept_only_for_color_variants():
     assert serialized["color_data"] == color_data
 
 
-def test_product_input_validation_returns_422_with_missing_field_location():
-    with pytest.raises(HTTPException) as error:
-        _validate_product_input({"name": "Collar"})
+def test_product_input_validation_requires_base_fields():
+    with pytest.raises(ValidationError) as error:
+        ProductInput.model_validate({"name": "Collar"})
 
-    assert error.value.status_code == 422
-    assert any(
-        detail["loc"] == ("body", "producto", "description")
-        for detail in error.value.detail
-    )
+    assert any(item["loc"] == ("description",) for item in error.value.errors())
 
 
 def test_product_input_validation_rejects_invalid_nested_variant():
-    with pytest.raises(HTTPException) as error:
-        _validate_product_input({
+    with pytest.raises(ValidationError) as error:
+        ProductInput.model_validate({
             "name": "Collar",
             "description": "Descripción",
             "price": 80000,
             "category": "collares",
-            "variants": [{"variant_type": "Única", "quantity": -1}],
+            "variants": [{"quantity": -1}],
         })
 
-    assert error.value.status_code == 422
     assert any(
-        detail["loc"] == ("body", "producto", "variants", 0, "quantity")
-        for detail in error.value.detail
+        item["loc"] == ("variants", 0, "quantity")
+        for item in error.value.errors()
     )
 
 
 def test_product_input_accepts_editor_variant_payload():
-    product = _validate_product_input({
+    product = ProductInput.model_validate({
         "name": "Collar",
         "description": "Descripción",
         "price": 80000,
@@ -135,13 +130,12 @@ def test_product_input_accepts_editor_variant_payload():
         "variants": [{
             "id": 12,
             "product_id": 5,
-            "variant_type": "#ff0000",
             "quantity": 2,
             "photos": ["https://example.test/photo.jpg"],
             "description_override": None,
             "price_override": None,
             "materials_override": None,
-            "color_data": None,
+            "color_data": ["#ff0000", "#ff8080"],
             "is_showcase": True,
             "price": 80000,
             "materials": [],
@@ -150,20 +144,45 @@ def test_product_input_accepts_editor_variant_payload():
 
     assert product.variants[0].id == 12
     assert product.variants[0].product_id == 5
+    assert product.variant_kind is ProductKind.COLOR
+    assert not hasattr(product.variants[0], "variant_type")
 
 
-def test_product_input_rejects_non_json_color_data():
-    with pytest.raises(HTTPException) as error:
-        _validate_product_input({
+def test_variant_input_rejects_removed_variant_type_field():
+    with pytest.raises(ValidationError) as error:
+        ProductVariantInput.model_validate({"variant_type": "Rojo"})
+
+    assert any(item["loc"] == ("variant_type",) for item in error.value.errors())
+
+
+def test_color_data_requires_hex_color_list():
+    with pytest.raises(ValidationError) as error:
+        ProductVariantInput.model_validate({"color_data": ["rojo"]})
+
+    assert any(item["loc"] == ("color_data",) for item in error.value.errors())
+
+
+def test_product_kind_rejects_values_outside_the_enum():
+    with pytest.raises(ValidationError) as error:
+        ProductInput.model_validate({
             "name": "Collar",
             "description": "Descripción",
             "price": 80000,
             "category": "collares",
-            "variants": [{"color_data": float("nan")}],
+            "variant_kind": "shade",
         })
 
-    assert error.value.status_code == 422
-    assert any(
-        detail["loc"] == ("body", "producto", "variants", 0, "color_data")
-        for detail in error.value.detail
-    )
+    assert any(item["loc"] == ("variant_kind",) for item in error.value.errors())
+
+
+def test_swagger_documents_product_kind_enum_and_variant_fields():
+    app = FastAPI()
+    app.include_router(router)
+    schema = app.openapi()
+    components = schema["components"]["schemas"]
+
+    assert components["ProductKind"]["enum"] == ["color", "name", "none"]
+    assert "variant_type" not in components["ProductVariantInput"]["properties"]
+    assert "variant_type" not in components["ProductVariantOutput"]["properties"]
+    assert schema["paths"]["/productos/"]["post"]["requestBody"]
+    assert schema["paths"]["/productos/{producto_id}"]["patch"]["requestBody"]

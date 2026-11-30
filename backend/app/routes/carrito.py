@@ -100,7 +100,7 @@ def create_checkout_session(payload: CrearSesionRequest):
                 line_items.append({
                     "price_data": {
                         "currency": "cop",
-                        "product_data": {"name": f"{variant.product.name} - {variant.variant_type}"},
+                        "product_data": {"name": variant.product.name},
                         "unit_amount": int(price * 100),
                     },
                     "quantity": quantity,
@@ -199,7 +199,6 @@ def confirmar_pago(payload: ConfirmarPagoRequest):
                 items_con_precio.append({
                     **item,
                     "producto_nombre": variant.product.name,
-                    "variant_type": variant.variant_type,
                     "precio_unitario": precio,
                     "subtotal": precio * cantidad,
                 })
@@ -293,7 +292,6 @@ def checkout(payload: CheckoutRequest):
             items_con_precio.append({
                 **item,
                 "producto_nombre": variant.product.name,
-                "variant_type": variant.variant_type,
                 "precio_unitario": precio,
                 "subtotal": precio * cantidad,
             })

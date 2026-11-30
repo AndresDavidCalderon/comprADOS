@@ -7,11 +7,10 @@ from dotenv import load_dotenv
 import os
 import re
 from decimal import Decimal
-import json
-from typing import Any, Literal
-from pydantic import BaseModel, Field, JsonValue, ValidationError, field_validator
+from enum import Enum
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session, relationship, selectinload
-from sqlalchemy import Column, BigInteger, Integer, String, Boolean, ARRAY, ForeignKey, Numeric
+from sqlalchemy import Column, BigInteger, Integer, String, Boolean, ARRAY, ForeignKey, Numeric, Enum as SQLAlchemyEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from app.database.db import read_db, save_to_db,Base, engine
 from .auth import verifyToken
@@ -34,28 +33,35 @@ router = APIRouter(
 )
 
 
+class ProductKind(str, Enum):
+    COLOR = "color"
+    NAME = "name"
+    NONE = "none"
+
+
 class ProductVariantInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     id: int | None = None
     product_id: int | None = None
-    variant_type: str = Field(default="Unica", min_length=1)
     quantity: int = Field(default=0, ge=0)
     photos: list[str] | None = None
     description_override: str | None = None
     price_override: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     materials_override: list[str] | None = None
-    color_data: JsonValue = None
+    color_data: list[str] | None = Field(
+        default=None,
+        description="Lista de códigos hexadecimales cuando variant_kind es 'color'.",
+    )
     is_showcase: bool = False
     price: Decimal | None = None
     materials: list[str] | None = None
 
     @field_validator("color_data")
     @classmethod
-    def validate_color_data(cls, value: JsonValue) -> JsonValue:
-        if value is not None:
-            try:
-                json.dumps(value, allow_nan=False)
-            except (TypeError, ValueError) as error:
-                raise ValueError("color_data must contain valid JSON values.") from error
+    def validate_color_data(cls, value: list[str] | None) -> list[str] | None:
+        if value is not None and any(not re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in value):
+            raise ValueError("color_data must contain hexadecimal color codes.")
         return value
 
 
@@ -64,7 +70,10 @@ class ProductInput(BaseModel):
     description: str = Field(min_length=1)
     price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     category: str = Field(min_length=1)
-    variant_kind: Literal["color", "name"] | None = None
+    variant_kind: ProductKind = Field(
+        default=ProductKind.NONE,
+        description="Indica si el producto tiene variantes de color, nombre o ninguna.",
+    )
     materials: list[str] | None = Field(default_factory=list)
     is_hidden: bool = False
     tags: list[str] = Field(default_factory=list)
@@ -73,19 +82,61 @@ class ProductInput(BaseModel):
     photos: list[str] | None = None
 
 
-def _validate_product_input(product_data: Any) -> ProductInput:
-    try:
-        return ProductInput.model_validate(product_data)
-    except ValidationError as error:
-        details = [
-            {
-                "loc": ("body", "producto", *item["loc"]),
-                "msg": item["msg"],
-                "type": item["type"],
-            }
-            for item in error.errors(include_input=False, include_context=False)
-        ]
-        raise HTTPException(status_code=422, detail=details) from error
+class ProductUpdateInput(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
+    description: str | None = Field(default=None, min_length=1)
+    price: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    category: str | None = Field(default=None, min_length=1)
+    variant_kind: ProductKind = Field(
+        default=ProductKind.NONE,
+        description="Indica si el producto tiene variantes de color, nombre o ninguna.",
+    )
+    materials: list[str] | None = None
+    is_hidden: bool | None = None
+    tags: list[str] | None = None
+    variants: list[ProductVariantInput] | None = None
+    quantity: int | None = Field(default=None, ge=0)
+    photos: list[str] | None = None
+
+
+class CreateProductRequest(BaseModel):
+    token: str
+    producto: ProductInput
+
+
+class UpdateProductRequest(BaseModel):
+    token: str
+    producto: ProductUpdateInput
+
+
+class ProductVariantOutput(BaseModel):
+    id: int
+    product_id: int
+    quantity: int
+    photos: list[str]
+    description_override: str | None
+    price_override: float | None
+    materials_override: list[str] | None
+    color_data: list[str] | None
+    is_showcase: bool
+    price: float
+    materials: list[str]
+
+
+class ProductOutput(BaseModel):
+    id: int
+    name: str
+    description: str
+    price: float
+    category: str
+    variant_kind: ProductKind | None
+    materials: list[str]
+    is_hidden: bool
+    quantity: int
+    photos: list[str]
+    tags: list[str]
+    variants: list[ProductVariantOutput]
+    showcase_variant: int | None
 
 
 class Product(Base):
@@ -95,7 +146,15 @@ class Product(Base):
     description = Column(String, nullable=False)
     price = Column(Numeric(12, 2), nullable=False)
     category = Column(String, nullable=False)
-    variant_kind = Column(String, nullable=True)
+    variant_kind = Column(
+        SQLAlchemyEnum(
+            ProductKind,
+            name="product_variant_kind",
+            values_callable=lambda enum: [value.value for value in enum],
+        ),
+        nullable=True,
+        default=ProductKind.NONE,
+    )
     materials = Column(ARRAY(String), nullable=True)
     is_hidden = Column(Boolean, nullable=False, default=False)
     tags = Column(ARRAY(String), nullable=True)
@@ -118,7 +177,7 @@ class Product(Base):
             "description": self.description,
             "price": float(self.price),
             "category": self.category,
-            "variant_kind": self.variant_kind,
+            "variant_kind": self.variant_kind.value if self.variant_kind else None,
             "materials": self.materials or [],
             "is_hidden": self.is_hidden,
             "quantity": sum(variant["quantity"] for variant in variants),
@@ -138,7 +197,6 @@ class ProductVariant(Base):
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     product_id = Column(BigInteger, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
-    variant_type = Column(String, nullable=False, default="Unica")
     quantity = Column(Integer, nullable=False, default=0)
     photos = Column(ARRAY(String), nullable=False, default=list)
     description_override = Column(String, nullable=True)
@@ -153,7 +211,6 @@ class ProductVariant(Base):
         return {
             "id": self.id,
             "product_id": self.product_id,
-            "variant_type": self.variant_type,
             "quantity": self.quantity,
             "photos": self.photos or [],
             "description_override": self.description_override,
@@ -166,7 +223,7 @@ class ProductVariant(Base):
         }
 
 
-def _normalized_variants(variants, variant_kind=None):
+def _normalized_variants(variants, variant_kind=ProductKind.NONE):
     if not isinstance(variants, list) or not variants:
         raise HTTPException(status_code=400, detail="El producto debe tener al menos una variante.")
     if sum(bool(variant.get("is_showcase")) for variant in variants) > 1:
@@ -180,7 +237,6 @@ def _normalized_variants(variants, variant_kind=None):
             raise HTTPException(status_code=400, detail="La cantidad de una variante no puede ser negativa.")
         normalized.append({
             "id": variant.get("id"),
-            "variant_type": (variant.get("variant_type") or "Unica").strip(),
             "quantity": quantity,
             "photos": variant.get("photos") or [],
             "description_override": variant.get("description_override"),
@@ -189,32 +245,14 @@ def _normalized_variants(variants, variant_kind=None):
             "color_data": variant.get("color_data"),
             "is_showcase": bool(variant.get("is_showcase")) or (not has_showcase and index == 0),
         })
-    if _normalized_variant_kind(variant_kind, normalized) != "color":
+    if variant_kind != ProductKind.COLOR:
         for variant in normalized:
             variant["color_data"] = None
     return normalized
 
 
-def _normalized_variant_kind(variant_kind, variants):
-    if len(variants) < 2:
-        return None
-    if variant_kind in ("color", "name"):
-        normalized_kind = variant_kind
-    else:
-        first_variant_type = variants[0].get("variant_type", "")
-        normalized_kind = "color" if re.fullmatch(r"#[0-9a-fA-F]{6}", first_variant_type) else "name"
-
-    if normalized_kind == "color" and any(
-        not re.fullmatch(r"#[0-9a-fA-F]{6}", variant["variant_type"])
-        for variant in variants
-    ):
-        raise HTTPException(status_code=400, detail="Todas las variantes deben usar un color válido.")
-    return normalized_kind
-
-
 def _new_variant(data):
     return ProductVariant(
-        variant_type=data["variant_type"],
         quantity=data["quantity"],
         photos=data["photos"],
         description_override=data.get("description_override"),
@@ -235,11 +273,15 @@ def insert_tags(tag_list):
 
 #----- Endpoints -----#
 
-@router.get("/")
+@router.get(
+    "/",
+    response_model=list[ProductOutput],
+    summary="Listar productos",
+    description="Devuelve los productos; variant_kind usa color, name o none.",
+)
 def get_productos():
     with Session(engine) as session:
         productos = session.query(Product).options(selectinload(Product.variants)).all()
-        """Endpoint para obtener todos los productos"""
         return [producto.to_dict() for producto in productos]
 
 # Las imagenes son primero subidas "temporalmente", huerfanas, y luego se asocian a un producto cuando este es creado.
@@ -252,14 +294,18 @@ def upload_temporary_image(files :list[UploadFile]):
         urls.append(result["secure_url"])
     return {"urls": urls}
 
-@router.post("/")
-def create_producto(body: dict):
-    if not verifyToken(body.get("token")):
+@router.post(
+    "/",
+    response_model=ProductOutput,
+    summary="Crear producto",
+    description="Crea un producto. variant_kind acepta color, name o none; color_data es una lista de hexadecimales para variantes de color.",
+)
+def create_producto(body: CreateProductRequest):
+    if not verifyToken(body.token):
         raise HTTPException(status_code=401, detail="Token inválido o expirado.")
-    product_data = _validate_product_input(body.get("producto"))
+    product_data = body.producto
     if product_data.variants is None:
         variant_data = [{
-            "variant_type": "Unica",
             "quantity": product_data.quantity,
             "photos": product_data.photos or [],
             "is_showcase": True,
@@ -270,7 +316,6 @@ def create_producto(body: dict):
             for variant in product_data.variants
         ]
     variant_data = _normalized_variants(variant_data, product_data.variant_kind)
-    variant_kind = _normalized_variant_kind(product_data.variant_kind, variant_data)
 
     with Session(engine) as session:
         nuevo_producto = Product(
@@ -278,7 +323,7 @@ def create_producto(body: dict):
             description=product_data.description,
             price=product_data.price,
             category=product_data.category,
-            variant_kind=variant_kind,
+            variant_kind=product_data.variant_kind,
             materials=product_data.materials,
             is_hidden=product_data.is_hidden,
             tags=product_data.tags,
@@ -290,27 +335,41 @@ def create_producto(body: dict):
         session.refresh(nuevo_producto)
         return nuevo_producto.to_dict()
 
-@router.patch("/{producto_id}")
-def update_producto(producto_id: int,body:dict):
-    if not verifyToken(body.get("token")):
+@router.patch(
+    "/{producto_id}",
+    response_model=ProductOutput,
+    summary="Actualizar producto",
+    description="Actualiza datos de un producto. variant_kind acepta color, name o none; color_data es una lista de hexadecimales para variantes de color.",
+)
+def update_producto(producto_id: int, body: UpdateProductRequest):
+    if not verifyToken(body.token):
         raise HTTPException(status_code=401, detail="Token inválido o expirado.")
-    """Endpoint para actualizar un producto por su ID"""
     with Session(engine) as session:
         producto = session.query(Product).options(selectinload(Product.variants)).filter(Product.id == producto_id).first()
         if not producto:
             raise HTTPException(status_code=404, detail="Producto no encontrado.")
 
-        product_data = body.get("producto") or {}
+        product_data = body.producto
+        product_fields = product_data.model_dump(exclude_unset=True)
         for key in ("name", "description", "price", "category", "materials", "is_hidden", "tags"):
-            if key in product_data:
-                setattr(producto, key, product_data[key])
+            if key in product_fields:
+                setattr(producto, key, product_fields[key])
 
-        if "variants" in product_data:
-            variant_data = _normalized_variants(
-                product_data["variants"],
-                product_data.get("variant_kind"),
+        if "variants" in product_fields:
+            variant_kind = (
+                product_data.variant_kind
+                if "variant_kind" in product_data.model_fields_set
+                else producto.variant_kind or ProductKind.NONE
             )
-            producto.variant_kind = _normalized_variant_kind(product_data.get("variant_kind"), variant_data)
+            variant_data = _normalized_variants(
+                [
+                    variant.model_dump(exclude_unset=True)
+                    for variant in product_data.variants
+                ] if product_data.variants is not None else None,
+                variant_kind,
+            )
+            if "variant_kind" in product_data.model_fields_set:
+                producto.variant_kind = product_data.variant_kind
             existing_variants = {variant.id: variant for variant in producto.variants}
             for variant in producto.variants:
                 variant.is_showcase = False
@@ -326,7 +385,6 @@ def update_producto(producto_id: int,body:dict):
                     session.add(variant)
                 else:
                     retained_ids.add(variant.id)
-                    variant.variant_type = data["variant_type"]
                     variant.quantity = data["quantity"]
                     variant.photos = data["photos"]
                     variant.description_override = data.get("description_override")
@@ -338,15 +396,15 @@ def update_producto(producto_id: int,body:dict):
             for variant_id, variant in existing_variants.items():
                 if variant_id not in retained_ids:
                     session.delete(variant)
-        elif "variant_kind" in product_data:
-            producto.variant_kind = product_data["variant_kind"]
-        elif "quantity" in product_data or "photos" in product_data:
+        elif "variant_kind" in product_data.model_fields_set:
+            producto.variant_kind = product_data.variant_kind
+        elif "quantity" in product_fields or "photos" in product_fields:
             showcase = next((variant for variant in producto.variants if variant.is_showcase), None)
             if showcase:
-                if "quantity" in product_data:
-                    showcase.quantity = max(int(product_data["quantity"]), 0)
-                if "photos" in product_data:
-                    showcase.photos = product_data["photos"] or []
+                if product_fields.get("quantity") is not None:
+                    showcase.quantity = product_fields["quantity"]
+                if "photos" in product_fields:
+                    showcase.photos = product_fields["photos"] or []
         insert_tags(producto.tags)
         session.commit()
         session.refresh(producto)
@@ -384,14 +442,14 @@ def get_producto(ids: list[int]):
                 resultados.append(producto)
     return resultados
 
-@router.get("/categorias/{categoria}")
+@router.get("/categorias/{categoria}", response_model=list[ProductOutput])
 def get_productos_por_categoria(categoria: str):
     """Endpoint para obtener productos por categoría"""
     productos = get_productos()
     resultados = [producto for producto in productos if producto.get("category","") == categoria]
     return resultados
 
-@router.get("/search")
+@router.get("/search", response_model=list[ProductOutput])
 def search_productos(query: str):
     with Session(engine) as session:
         productos = session.query(Product).options(selectinload(Product.variants)).all()

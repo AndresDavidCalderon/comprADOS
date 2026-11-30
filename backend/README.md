@@ -139,9 +139,42 @@ GET /productos/?categoria=manillas
 GET /productos/?categoria=aretes
 ```
 
-#### Obtener Producto por ID
-```http
-GET /productos/1
+#### Variantes de producto
+Las respuestas de `GET /productos/`, `GET /productos/categorias/{categoria}` y `GET /productos/search`
+incluyen `variant_kind`, que es `"color"`, `"name"` o `"none"`. Las variantes ya no llevan un
+campo `variant_type`. Para productos con `variant_kind: "color"`, `color_data` es opcional y,
+cuando está presente, es una lista de códigos hexadecimales; por ejemplo,
+`"color_data": ["#ff0000", "#0000ff"]`. En variantes que no son de color, `color_data` se
+devuelve como `null`.
+
+#### Crear o actualizar un producto con variantes
+`POST /productos/` y `PATCH /productos/{id}` reciben los datos del producto dentro de `producto`.
+En ambos endpoints, `variant_kind` admite `"color"`, `"name"` o `"none"`. Las variantes no
+incluyen `variant_type`; las variantes de color pueden incluir `color_data` como una lista de
+códigos hexadecimales:
+
+```json
+{
+  "token": "token_de_autenticacion",
+  "producto": {
+    "name": "Collar",
+    "description": "Collar de colores",
+    "price": 80000,
+    "category": "collares",
+    "variant_kind": "color",
+    "variants": [
+      {
+        "color_data": ["#ff0000", "#ff8080"],
+        "quantity": 2,
+        "is_showcase": true
+      },
+      {
+        "color_data": ["#0000ff", "#8080ff"],
+        "quantity": 1
+      }
+    ]
+  }
+}
 ```
 
 ### 🛒 Carrito
