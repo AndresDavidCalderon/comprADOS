@@ -1,4 +1,5 @@
 import FieldTitle from "./FieldTitle";
+import VariantColorCircle from "../../VariantColorCircle";
 
 export default function VariantEditor({ values, actions }) {
   const {
@@ -17,10 +18,12 @@ export default function VariantEditor({ values, actions }) {
   } = values;
   const {
     addVariant,
+    addVariantColor,
     removeVariant,
     selectVariant,
     setVariantProperty,
     setVariantOverride,
+    setVariantColor,
     handlePriceChange,
     setMaterialInput,
     handleMaterialKeyDown,
@@ -46,14 +49,14 @@ export default function VariantEditor({ values, actions }) {
               type="button"
               className={`variant-selector-option ${index === activeVariantIndex ? "is-selected" : ""} ${variantKind === "color" ? "is-color" : ""}`}
               onClick={() => selectVariant(index)}
-              title={`Editar variante ${variant.variant_type || index + 1}`}
-              aria-label={`Editar variante ${variant.variant_type || index + 1}`}
+              title={`Editar variante ${index + 1}`}
+              aria-label={`Editar variante ${index + 1}`}
               aria-pressed={index === activeVariantIndex}
             >
               {variantKind === "color" ? (
-                <span className="variant-color-dot" style={{ backgroundColor: variant.variant_type || "#d9d9d9" }} />
+                <VariantColorCircle colors={variant.color_data} />
               ) : (
-                variant.variant_type || `Variante ${index + 1}`
+                `Variante ${index + 1}`
               )}
             </button>
           ))}
@@ -63,46 +66,46 @@ export default function VariantEditor({ values, actions }) {
       {selectedVariant && (
         <div className="variant-editor">
           {hasMultipleVariants && (
-            <>
-              <div className="variant-editor-heading">
-                <h4>Variante {activeVariantIndex + 1}</h4>
-                <button
-                  type="button"
-                  className="icon-action-button"
-                  onClick={() => removeVariant(activeVariantIndex)}
-                  title={`Eliminar variante ${activeVariantIndex + 1}`}
-                  aria-label={`Eliminar variante ${activeVariantIndex + 1}`}
-                >
-                  <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                </button>
-              </div>
+            <div className="variant-editor-heading">
+              <h4>Variante {activeVariantIndex + 1}</h4>
+              <button
+                type="button"
+                className="icon-action-button"
+                onClick={() => removeVariant(activeVariantIndex)}
+                title={`Eliminar variante ${activeVariantIndex + 1}`}
+                aria-label={`Eliminar variante ${activeVariantIndex + 1}`}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          )}
 
-              <label className="form-label">
-                <span className="field-title">
-                  <span className="material-symbols-outlined" aria-hidden="true">{variantKind === "color" ? "format_color_fill" : "sell"}</span>
-                  {variantKind === "color" ? "Color de la variante *" : "Nombre de la variante *"}
-                </span>
-                {variantKind === "color" ? (
-                  <div className="color-input-row">
+          {variantKind === "color" && (
+            <div className="form-label" role="group" aria-label="Colores de la variante">
+              <span className="field-title">
+                <span className="material-symbols-outlined" aria-hidden="true">format_color_fill</span>
+                Colores de la variante
+              </span>
+              <div className="variant-colors">
+                {(selectedVariant.color_data?.length ? selectedVariant.color_data : ["#d9d9d9"]).map((color, colorIndex) => (
+                  <div className="color-input-row" key={`color-${colorIndex}`}>
                     <input
                       className="color-input"
                       type="color"
-                      value={selectedVariant.variant_type || "#d9d9d9"}
-                      onChange={(event) => setVariantProperty("variant_type", event.target.value)}
-                      title="Elige el color de esta variante."
+                      value={color}
+                      onChange={(event) => setVariantColor(colorIndex, event.target.value)}
+                      aria-label={`Color ${colorIndex + 1} de la variante`}
+                      title={`Elige el color ${colorIndex + 1} de esta variante.`}
                     />
-                    <span>{selectedVariant.variant_type}</span>
+                    <span>{color}</span>
                   </div>
-                ) : (
-                  <input
-                    className="text-input"
-                    value={selectedVariant.variant_type}
-                    onChange={(event) => setVariantProperty("variant_type", event.target.value)}
-                    title="Escribe el nombre que identifica esta variante."
-                  />
-                )}
-              </label>
-            </>
+                ))}
+                <button type="button" className="materials-add-btn" onClick={addVariantColor} title="Añade otro color a esta variante.">
+                  <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                  Añadir color
+                </button>
+              </div>
+            </div>
           )}
 
           <div className="variant-field">

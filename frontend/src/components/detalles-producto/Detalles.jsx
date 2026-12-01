@@ -1,6 +1,7 @@
 import "./detalles.css"
 import DetallesCarousel from "./DetallesCarousel"
 import Reviews from "../review/review"
+import VariantColorCircle from "../VariantColorCircle"
 import { useContext, useState } from "react"
 import DetallesContext from "../../context/DetallesContext"
 import cartContext from "../../context/CartContext"
@@ -56,27 +57,30 @@ export default function Detalles() {
                             <div className="detalles-variant-list" aria-label="Variantes disponibles">
                                 <h4>Elige una variante</h4>
                                 <div className="detalles-variant-options">
-                                    {variants.map((variant) => (
-                                        <button
-                                            key={variant.id}
-                                            type="button"
-                                            className={`detalles-variant-option ${isColorVariant ? "is-color" : ""} ${selectedVariant?.id === variant.id ? "is-selected" : ""}`}
-                                            aria-pressed={selectedVariant?.id === variant.id}
-                                            aria-label={isColorVariant ? `Color ${variant.variant_type}` : variant.variant_type}
-                                            title={isColorVariant ? `Color ${variant.variant_type}` : variant.variant_type}
-                                            onClick={() => setVariantSelection({ productId: selectedProduct.id, variantId: variant.id })}
-                                        >
-                                            {isColorVariant ? (
-                                                <span
-                                                    className="detalles-color-swatch"
-                                                    style={{ backgroundColor: variant.variant_type }}
-                                                    aria-hidden="true"
-                                                />
-                                            ) : (
-                                                variant.variant_type
-                                            )}
-                                        </button>
-                                    ))}
+                                    {variants.map((variant, index) => {
+                                        const colors = variant.color_data ?? []
+                                        const variantLabel = isColorVariant
+                                            ? `Colores: ${colors.join(", ") || "sin especificar"}`
+                                            : `Variante ${index + 1}`
+
+                                        return (
+                                            <button
+                                                key={variant.id}
+                                                type="button"
+                                                className={`detalles-variant-option ${isColorVariant ? "is-color" : ""} ${selectedVariant?.id === variant.id ? "is-selected" : ""}`}
+                                                aria-pressed={selectedVariant?.id === variant.id}
+                                                aria-label={variantLabel}
+                                                title={variantLabel}
+                                                onClick={() => setVariantSelection({ productId: selectedProduct.id, variantId: variant.id })}
+                                            >
+                                                {isColorVariant ? (
+                                                    <VariantColorCircle colors={colors} />
+                                                ) : (
+                                                    variantLabel
+                                                )}
+                                            </button>
+                                        )
+                                    })}
                                 </div>
                             </div>
                         )}

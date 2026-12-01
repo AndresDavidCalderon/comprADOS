@@ -94,6 +94,29 @@ def test_color_data_is_kept_only_for_color_variants():
     assert serialized["color_data"] == color_data
 
 
+def test_variant_name_accepts_null_empty_and_nonempty_values():
+    variants = [
+        ProductVariantInput.model_validate({"name": "Small"}),
+        ProductVariantInput.model_validate({"name": ""}),
+        ProductVariantInput.model_validate({"name": None}),
+    ]
+
+    assert [variant.name for variant in variants] == ["Small", "", None]
+    normalized = _normalized_variants([
+        {"name": variant.name}
+        for variant in variants
+    ])
+    assert [variant["name"] for variant in normalized] == ["Small", "", None]
+    variant = ProductVariant(
+        quantity=1,
+        photos=[],
+        name="Small",
+        is_showcase=True,
+    )
+    serialized = variant.to_dict(SimpleNamespace(price=1200, materials=[]))
+    assert serialized["name"] == "Small"
+
+
 def test_product_input_validation_requires_base_fields():
     with pytest.raises(ValidationError) as error:
         ProductInput.model_validate({"name": "Collar"})
@@ -184,5 +207,7 @@ def test_swagger_documents_product_kind_enum_and_variant_fields():
     assert components["ProductKind"]["enum"] == ["color", "name", "none"]
     assert "variant_type" not in components["ProductVariantInput"]["properties"]
     assert "variant_type" not in components["ProductVariantOutput"]["properties"]
+    assert components["ProductVariantInput"]["properties"]["name"]["anyOf"]
+    assert components["ProductVariantOutput"]["properties"]["name"]["anyOf"]
     assert schema["paths"]["/productos/"]["post"]["requestBody"]
     assert schema["paths"]["/productos/{producto_id}"]["patch"]["requestBody"]

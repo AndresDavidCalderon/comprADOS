@@ -226,13 +226,6 @@
   border-radius: 50%;
 }
 
-.variant-color-dot{
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgb(0 0 0 / 25%);
-  border-radius: 50%;
-}
-
 .variant-editor{
   display: grid;
   gap: 14px;
@@ -295,6 +288,12 @@
   border-radius: 999px;
   background: #c9d2da;
   font-weight: 500;
+}
+
+.variant-colors{
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 .color-input{

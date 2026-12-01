@@ -18,12 +18,10 @@ const variantOverrideProperties = {
 };
 
 const getInitialVariantKind = (product) => {
-  if ((product?.variants?.length ?? 0) < 2) return null;
-  if (product.variant_kind === "color" || product.variant_kind === "name") {
+  if (product?.variant_kind === "color" || product?.variant_kind === "name") {
     return product.variant_kind;
   }
-  const firstVariantType = product.variants[0]?.variant_type ?? "";
-  return /^#[0-9a-f]{6}$/i.test(firstVariantType) ? "color" : "name";
+  return null;
 }
 
 
@@ -48,11 +46,14 @@ export default function CreateAdvert({onPublish,editingProduct}) {
   const [variants, setVariants] = useState(() => editingProduct?.variants?.length
     ? editingProduct.variants.map((variant) => ({
       ...variant,
+      color_data: editingProduct.variant_kind === "color"
+        ? variant.color_data?.length ? [...variant.color_data] : ["#d9d9d9"]
+        : null,
       description_override: editingProduct.variants.length === 1 ? null : variant.description_override ?? null,
       price_override: editingProduct.variants.length === 1 ? null : variant.price_override ?? null,
       materials_override: editingProduct.variants.length === 1 ? null : variant.materials_override ?? null,
     }))
-    : [{ variant_type: "Unica", quantity: 0, photos: [], description_override: null, price_override: null, materials_override: null, is_showcase: true }]
+    : [{ color_data: null, quantity: 0, photos: [], description_override: null, price_override: null, materials_override: null, is_showcase: true }]
   );
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(() => {
     const showcaseIndex = editingProduct?.variants?.findIndex((variant) => variant.is_showcase) ?? -1;
@@ -134,6 +135,20 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     }));
   }
 
+  const setVariantColor = (colorIndex, color) => {
+    setVariantProperty("color_data", (current) => (
+      (Array.isArray(current) && current.length > 0 ? current : ["#d9d9d9"])
+        .map((currentColor, index) => index === colorIndex ? color : currentColor)
+    ));
+  }
+
+  const addVariantColor = () => {
+    setVariantProperty("color_data", (current) => [
+      ...(Array.isArray(current) && current.length > 0 ? current : ["#d9d9d9"]),
+      "#d9d9d9",
+    ]);
+  }
+
   const setVariantOverride = (property, override, variantIndex = activeVariantIndex) => {
     if (typeof override !== "boolean") {
       throw new TypeError("El override de una variante debe ser true o false.");
@@ -170,7 +185,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
 
   const createVariant = (kind) => {
     const newVariant = {
-      variant_type: kind === "color" ? "#d9d9d9" : "",
+      color_data: kind === "color" ? ["#d9d9d9"] : null,
       quantity: 0,
       photos: [],
       description_override: null,
@@ -179,17 +194,22 @@ export default function CreateAdvert({onPublish,editingProduct}) {
       is_showcase: false,
     };
     const newIndex = variants.length;
-    const firstVariantType = variants[0]?.variant_type ?? "";
-    const normalizedFirstType = kind === "color"
-      ? /^#[0-9a-f]{6}$/i.test(firstVariantType) ? firstVariantType : "#d9d9d9"
-      : firstVariantType === "Unica" ? "" : firstVariantType;
-    setVariantProperty("variant_type", normalizedFirstType, { variantIndex: 0 });
+    if (kind === "color") {
+      const firstVariantColors = variants[0]?.color_data;
+      setVariantProperty(
+        "color_data",
+        Array.isArray(firstVariantColors) && firstVariantColors.length > 0
+          ? firstVariantColors
+          : ["#d9d9d9"],
+        { variantIndex: 0 },
+      );
+    }
     setVariants((current) => [...current, newVariant]);
     setSelectedVariantIndex(newIndex);
   }
 
   const addVariant = () => {
-    if (variants.length === 1 || !variantKind) {
+    if (!variantKind) {
       setChoosingVariantKind(true);
       return;
     }
@@ -216,11 +236,13 @@ export default function CreateAdvert({onPublish,editingProduct}) {
       setVariantProperty("price", nextPrice, { forceProductValue: true, variantIndex: remainingIndex });
       setVariantProperty("description", onlyVariant.description_override ?? description, { forceProductValue: true, variantIndex: remainingIndex });
       setVariantProperty("materials", onlyVariant.materials_override ?? materials, { forceProductValue: true, variantIndex: remainingIndex });
-      setVariantProperty("variant_type", "Unica", { variantIndex: remainingIndex });
       setVariantOverride("description", false, remainingIndex);
       setVariantOverride("price", false, remainingIndex);
       setVariantOverride("materials", false, remainingIndex);
-      setProductDraft((current) => ({ ...current, variant_kind: null }));
+      if (variantKind !== "color") {
+        setVariantProperty("color_data", null, { variantIndex: remainingIndex });
+        setProductDraft((current) => ({ ...current, variant_kind: null }));
+      }
     }
     setVariants((current) => current.filter((_, currentIndex) => currentIndex !== index));
     setSelectedVariantIndex((current) => {
@@ -257,8 +279,8 @@ export default function CreateAdvert({onPublish,editingProduct}) {
       return;
     }
 
-      if (variants.some((variant) => !variant.variant_type.trim() || variant.quantity < 0 || variant.photos.length === 0)) {
-        alert("Cada variante debe tener un nombre o color, una cantidad válida y al menos una foto.");
+      if (variants.some((variant) => variant.quantity < 0 || variant.photos.length === 0)) {
+        alert("Cada variante debe tener una cantidad válida y al menos una foto.");
       return;
     }
 
@@ -269,8 +291,11 @@ export default function CreateAdvert({onPublish,editingProduct}) {
 
     const productData = {
       ...productDraft,
-      variant_kind: hasMultipleVariants ? variantKind : null,
-      variants,
+      variant_kind: variantKind ?? "none",
+      variants: variants.map(({ color_data, ...variant }) => ({
+        ...variant,
+        color_data: variantKind === "color" ? color_data ?? ["#d9d9d9"] : null,
+      })),
     };
     const payload = { producto: productData, token: localStorage.getItem('token') };
 
@@ -313,6 +338,8 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     selectVariant: setSelectedVariantIndex,
     setVariantProperty,
     setVariantOverride,
+    setVariantColor,
+    addVariantColor,
     handlePriceChange,
     setMaterialInput,
     handleMaterialKeyDown,

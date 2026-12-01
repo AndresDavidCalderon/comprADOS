@@ -145,7 +145,8 @@ incluyen `variant_kind`, que es `"color"`, `"name"` o `"none"`. Las variantes ya
 campo `variant_type`. Para productos con `variant_kind: "color"`, `color_data` es opcional y,
 cuando está presente, es una lista de códigos hexadecimales; por ejemplo,
 `"color_data": ["#ff0000", "#0000ff"]`. En variantes que no son de color, `color_data` se
-devuelve como `null`.
+devuelve como `null`. Todas las variantes pueden incluir su propio campo `name`; es opcional,
+acepta `null` o una cadena vacía, y su valor se devuelve en las respuestas.
 
 #### Crear o actualizar un producto con variantes
 `POST /productos/` y `PATCH /productos/{id}` reciben los datos del producto dentro de `producto`.
@@ -164,6 +165,7 @@ códigos hexadecimales:
     "variant_kind": "color",
     "variants": [
       {
+        "name": "Rojo",
         "color_data": ["#ff0000", "#ff8080"],
         "quantity": 2,
         "is_showcase": true

@@ -46,6 +46,7 @@ class ProductVariantInput(BaseModel):
     product_id: int | None = None
     quantity: int = Field(default=0, ge=0)
     photos: list[str] | None = None
+    name: str | None = None
     description_override: str | None = None
     price_override: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     materials_override: list[str] | None = None
@@ -114,6 +115,7 @@ class ProductVariantOutput(BaseModel):
     product_id: int
     quantity: int
     photos: list[str]
+    name: str | None
     description_override: str | None
     price_override: float | None
     materials_override: list[str] | None
@@ -199,6 +201,7 @@ class ProductVariant(Base):
     product_id = Column(BigInteger, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     quantity = Column(Integer, nullable=False, default=0)
     photos = Column(ARRAY(String), nullable=False, default=list)
+    name = Column(String, nullable=True)
     description_override = Column(String, nullable=True)
     price_override = Column(Numeric(12, 2), nullable=True)
     materials_override = Column(ARRAY(String), nullable=True)
@@ -213,6 +216,7 @@ class ProductVariant(Base):
             "product_id": self.product_id,
             "quantity": self.quantity,
             "photos": self.photos or [],
+            "name": self.name,
             "description_override": self.description_override,
             "price_override": float(self.price_override) if self.price_override is not None else None,
             "materials_override": self.materials_override,
@@ -239,6 +243,7 @@ def _normalized_variants(variants, variant_kind=ProductKind.NONE):
             "id": variant.get("id"),
             "quantity": quantity,
             "photos": variant.get("photos") or [],
+            "name": variant.get("name"),
             "description_override": variant.get("description_override"),
             "price_override": variant.get("price_override"),
             "materials_override": variant.get("materials_override"),
@@ -255,6 +260,7 @@ def _new_variant(data):
     return ProductVariant(
         quantity=data["quantity"],
         photos=data["photos"],
+        name=data.get("name"),
         description_override=data.get("description_override"),
         price_override=data.get("price_override"),
         materials_override=data.get("materials_override"),
@@ -387,6 +393,7 @@ def update_producto(producto_id: int, body: UpdateProductRequest):
                     retained_ids.add(variant.id)
                     variant.quantity = data["quantity"]
                     variant.photos = data["photos"]
+                    variant.name = data.get("name")
                     variant.description_override = data.get("description_override")
                     variant.price_override = data.get("price_override")
                     variant.materials_override = data.get("materials_override")

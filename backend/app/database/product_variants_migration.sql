@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
     quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
     quantity_override BOOLEAN NOT NULL DEFAULT TRUE,
     photos TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    name TEXT,
     description_override TEXT,
     price_override NUMERIC(12, 2),
     materials_override TEXT[],
@@ -28,6 +29,9 @@ ALTER TABLE product_variants
 
 ALTER TABLE product_variants
     ADD COLUMN IF NOT EXISTS color_data JSONB;
+
+ALTER TABLE product_variants
+    ADD COLUMN IF NOT EXISTS name TEXT;
 
 ALTER TABLE products
     ADD COLUMN IF NOT EXISTS variant_kind product_variant_kind;
