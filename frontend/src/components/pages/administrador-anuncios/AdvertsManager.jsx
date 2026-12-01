@@ -72,11 +72,6 @@ export default function AdvertsManager() {
         fetchAdverts()
     }
 
-    const afterPublish = () => {
-        setCurrentPage('list')
-        fetchAdverts()
-    }
-
     const VisibleAdverts = advertList.filter(advert => !advert.is_hidden && advert.quantity > 0)
     const nonVisibleAdverts = advertList.filter(advert => advert.is_hidden || advert.quantity <= 0)
     const page = () => {
