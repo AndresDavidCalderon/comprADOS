@@ -60,6 +60,20 @@
   overflow: hidden;
 }
 
+.image-upload-button.is-uploading{
+  cursor: wait;
+}
+
+.image-upload-button.is-uploading .material-symbols-outlined{
+  animation: image-upload-spin 1s linear infinite;
+}
+
+@keyframes image-upload-spin{
+  to{
+    transform: rotate(360deg);
+  }
+}
+
 .image-upload-button input{
   position: absolute;
   inset: 0;

@@ -2,6 +2,7 @@ export default function PhotoListEditor({
   name,
   variantPhotos,
   hasMultipleVariants,
+  isUploadingPhotos,
   onUploadPhotos,
   setVariantProperty,
 }) {
@@ -24,15 +25,25 @@ export default function PhotoListEditor({
           {hasMultipleVariants && <span className="material-symbols-outlined" aria-hidden="true">alt_route</span>}
           Imagen de referencia
         </h2>
-        <label className="image-upload-button" title="Agrega fotos a la variante seleccionada.">
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>
-          <span>Agregar fotos</span>
+        <label
+          className={`image-upload-button ${isUploadingPhotos ? "is-uploading" : ""}`}
+          title={isUploadingPhotos ? "Espera mientras se suben las imágenes." : "Agrega fotos a la variante seleccionada."}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">
+            {isUploadingPhotos ? "progress_activity" : "add"}
+          </span>
+          {isUploadingPhotos ? (
+            <span role="status" aria-live="polite">Subiendo imágenes...</span>
+          ) : (
+            <span>Agregar fotos</span>
+          )}
           <input
             type="file"
             accept="image/*"
             multiple
             onChange={onUploadPhotos}
             aria-label="Agregar fotos a la variante seleccionada"
+            disabled={isUploadingPhotos}
           />
         </label>
       </div>

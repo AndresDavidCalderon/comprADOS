@@ -59,22 +59,27 @@ export default function Detalles() {
                                 <div className="detalles-variant-options">
                                     {variants.map((variant, index) => {
                                         const colors = variant.color_data ?? []
+                                        const hasVariantName = typeof variant.name === "string" && variant.name !== ""
+                                        const colorsLabel = `Colores: ${colors.join(", ") || "sin especificar"}`
                                         const variantLabel = isColorVariant
-                                            ? `Colores: ${colors.join(", ") || "sin especificar"}`
-                                            : `Variante ${index + 1}`
+                                            ? hasVariantName ? `${variant.name}. ${colorsLabel}` : colorsLabel
+                                            : hasVariantName ? variant.name : `Variante ${index + 1}`
 
                                         return (
                                             <button
                                                 key={variant.id}
                                                 type="button"
-                                                className={`detalles-variant-option ${isColorVariant ? "is-color" : ""} ${selectedVariant?.id === variant.id ? "is-selected" : ""}`}
+                                                className={`detalles-variant-option ${isColorVariant ? "is-color" : ""} ${selectedProduct.variant_kind === "name" ? "is-name" : ""} ${isColorVariant && hasVariantName ? "has-name" : ""} ${selectedVariant?.id === variant.id ? "is-selected" : ""}`}
                                                 aria-pressed={selectedVariant?.id === variant.id}
                                                 aria-label={variantLabel}
                                                 title={variantLabel}
                                                 onClick={() => setVariantSelection({ productId: selectedProduct.id, variantId: variant.id })}
                                             >
                                                 {isColorVariant ? (
-                                                    <VariantColorCircle colors={colors} />
+                                                    <>
+                                                        <VariantColorCircle colors={colors} />
+                                                        {hasVariantName && <span>{variant.name}</span>}
+                                                    </>
                                                 ) : (
                                                     variantLabel
                                                 )}

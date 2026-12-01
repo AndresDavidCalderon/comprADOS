@@ -28,6 +28,7 @@ const getInitialVariantKind = (product) => {
 export default function CreateAdvert({onPublish,editingProduct}) {
   const singleExistingVariant = editingProduct?.variants?.length === 1 ? editingProduct.variants[0] : null;
   const [selectingTags, setSelectingTags] = useState(false);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [productDraft, setProductDraft] = useState(() => ({
     name: editingProduct?.name ?? "",
     description: singleExistingVariant?.description ?? editingProduct?.description ?? "",
@@ -142,6 +143,12 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     ));
   }
 
+  const setVariantName = (value, variantIndex = activeVariantIndex) => {
+    setVariants((current) => current.map((variant, index) => (
+      index === variantIndex ? { ...variant, name: value } : variant
+    )));
+  }
+
   const addVariantColor = () => {
     setVariantProperty("color_data", (current) => [
       ...(Array.isArray(current) && current.length > 0 ? current : ["#d9d9d9"]),
@@ -173,6 +180,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     const input = event.currentTarget;
     const files = input.files;
     if (!files || files.length === 0) return;
+    setIsUploadingPhotos(true);
     try {
       const urls = await uploadPhotos(files);
       setVariantProperty("photos", (current) => [...(current ?? []), ...urls]);
@@ -180,6 +188,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
       alert(error instanceof Error ? error.message : "No se pudieron subir las imágenes.");
     } finally {
       input.value = "";
+      setIsUploadingPhotos(false);
     }
   }
 
@@ -339,6 +348,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     setVariantProperty,
     setVariantOverride,
     setVariantColor,
+    setVariantName,
     addVariantColor,
     handlePriceChange,
     setMaterialInput,
@@ -354,6 +364,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
           name={name}
           variantPhotos={variantPhotos}
           hasMultipleVariants={hasMultipleVariants}
+          isUploadingPhotos={isUploadingPhotos}
           onUploadPhotos={uploadVariantPhotos}
           setVariantProperty={setVariantProperty}
         />

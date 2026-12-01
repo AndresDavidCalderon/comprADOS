@@ -24,6 +24,7 @@ export default function VariantEditor({ values, actions }) {
     setVariantProperty,
     setVariantOverride,
     setVariantColor,
+    setVariantName,
     handlePriceChange,
     setMaterialInput,
     handleMaterialKeyDown,
@@ -56,7 +57,9 @@ export default function VariantEditor({ values, actions }) {
               {variantKind === "color" ? (
                 <VariantColorCircle colors={variant.color_data} />
               ) : (
-                `Variante ${index + 1}`
+                variantKind === "name" && typeof variant.name === "string" && variant.name !== ""
+                  ? variant.name
+                  : `Variante ${index + 1}`
               )}
             </button>
           ))}
@@ -77,6 +80,20 @@ export default function VariantEditor({ values, actions }) {
               >
                 <span className="material-symbols-outlined" aria-hidden="true">delete</span>
               </button>
+            </div>
+          )}
+
+          {variantKind === "name" && (
+            <div className="variant-field">
+              <label className="field-title" htmlFor={`variant-name-${activeVariantIndex}`}>Nombre de la variante</label>
+              <input
+                id={`variant-name-${activeVariantIndex}`}
+                className="text-input"
+                type="text"
+                value={selectedVariant.name ?? ""}
+                onChange={(event) => setVariantName(event.target.value)}
+                title="Escribe el nombre de esta variante."
+              />
             </div>
           )}
 
@@ -105,6 +122,28 @@ export default function VariantEditor({ values, actions }) {
                   Añadir color
                 </button>
               </div>
+              {selectedVariant.name === null || selectedVariant.name === undefined ? (
+                <button
+                  type="button"
+                  className="materials-add-btn"
+                  onClick={() => setVariantName("")}
+                  title="Añade un nombre a esta variante de color."
+                >
+                  Poner nombre
+                </button>
+              ) : (
+                <div className="variant-field">
+                  <label className="field-title" htmlFor={`variant-name-${activeVariantIndex}`}>Nombre de la variante</label>
+                  <input
+                    id={`variant-name-${activeVariantIndex}`}
+                    className="text-input"
+                    type="text"
+                    value={selectedVariant.name}
+                    onChange={(event) => setVariantName(event.target.value)}
+                    title="Escribe el nombre de esta variante de color."
+                  />
+                </div>
+              )}
             </div>
           )}
 

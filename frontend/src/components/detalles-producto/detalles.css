@@ -90,6 +90,21 @@
     border-radius: 50%;
 }
 
+.detalles-variant-option.is-color.has-name{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    min-width: 38px;
+    border-radius: 999px;
+    padding: 4px 12px 4px 4px;
+}
+
+.detalles-variant-option.is-name{
+    border-radius: 999px;
+}
+
 .detalles-variant-option.is-selected{
     background: var(--pop-violet);
     color: var(--unofficial-beige);
@@ -99,6 +114,10 @@
     background: transparent;
     outline: 2px solid var(--pop-violet);
     outline-offset: 2px;
+}
+
+.detalles-variant-option.is-color.has-name.is-selected{
+    color: #000;
 }
 
 .detalles-variant-stock{

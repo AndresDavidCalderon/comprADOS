@@ -20,9 +20,11 @@
 }
 
 .catalog-grid {
-  display:flex;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 1.5rem;
+  width: calc(100% - 80px);
   max-width: 1200px;
   margin: 0 auto;
 }
@@ -49,6 +51,8 @@
   flex-direction: column;
   width: 300px;
   width: min(30vw,400px);
+  min-width: 220px;
+  max-width: 230px;
   position: relative;
 }
 
@@ -113,15 +117,17 @@
 
   .product-card {
     width: 90%;
+    min-width: 0;
     max-width: 400px;
     flex-direction: row;
-    height: 20vh;
+    height: min(20vh, 40vw, 400px);
   }
 
   .product-image {
-    height:100%;
-    width: auto;
-    aspect-ratio: auto;
+    flex: 0 0 min(20vh, 40vw, 400px);
+    height: 100%;
+    width: min(20vh, 40vw, 400px);
+    aspect-ratio: 1 / 1;
   }
   .product-name {
     font-size: 100%;
