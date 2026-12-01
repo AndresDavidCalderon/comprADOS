@@ -1,5 +1,5 @@
 .tag-dialogue {
-    position: absolute;
+    position: fixed;
     top: 25vh;
     left: 30vw;
     width: 40vw;
@@ -10,6 +10,7 @@
   border-radius: 14px;
   background: #fff7db;
   box-shadow: 0 10px 30px rgba(123, 39, 63, 0.08);
+  z-index: 1000;
 }
 
 .tag-dialogue-title {
@@ -156,4 +157,12 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (max-width: 768px) {
+  .tag-dialogue {
+    top: 20vh;
+    left: 5vw;
+    width: 90vw;
+  }
 }

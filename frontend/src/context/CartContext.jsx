@@ -1,13 +1,16 @@
-import {createContext, useContext,useState} from 'react';
-import AuthContext from './AuthContext.jsx';
+import { createContext, useState } from 'react'
 
 const cartContext = createContext({
-    apiUrl: 'http://localhost:8000'
-});
+    apiUrl: 'http://localhost:8000',
+    checkOutEnabled: true,
+    formEnabled: false,
+})
 
-export function CartProvider({ children }) {
+export function CartProvider({ children, checkOutEnabled = true, formEnabled = false }) {
     const [cartItems, setCartItems] = useState([])
     const addToCart = (product) => {
+    if (!checkOutEnabled) return
+
     setCartItems((prevItems) => {
         const existingItem = prevItems.find((item) => item.id === product.id)
 
@@ -58,7 +61,7 @@ export function CartProvider({ children }) {
             .filter((item) => item.quantityOnCart > 0),
         )
     }
-    return <cartContext.Provider value={{ cartItems, addToCart, incrementQuantity, decrementQuantity }}>{children}</cartContext.Provider>;
+    return <cartContext.Provider value={{ cartItems, addToCart, incrementQuantity, decrementQuantity, checkOutEnabled, formEnabled }}>{children}</cartContext.Provider>
 }
 
 export default cartContext;

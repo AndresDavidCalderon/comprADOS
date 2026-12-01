@@ -1,65 +1,82 @@
-import TagDialogue from "./TagDialogue";
 import "./CreateAdvert.css";
 import { useState,useContext } from "react";
 import "@/buttons.css"
 import ApiContext from "@/context/ApiContext";
+import PhotoListEditor from "./PhotoListEditor";
+import ProductFieldsEditor from "./ProductFieldsEditor";
+import VariantEditor from "./VariantEditor";
 
 const formatThousands = (digits) => {
   if (!digits) return "";
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+const variantOverrideProperties = {
+  description: "description_override",
+  materials: "materials_override",
+  price: "price_override",
+};
 
-export default function CreateAdvert({onPublish,editingProduct,switchShow}) {
+const getInitialVariantKind = (product) => {
+  if (product?.variant_kind === "color" || product?.variant_kind === "name") {
+    return product.variant_kind;
+  }
+  return null;
+}
+
+
+export default function CreateAdvert({onPublish,editingProduct}) {
+  const singleExistingVariant = editingProduct?.variants?.length === 1 ? editingProduct.variants[0] : null;
   const [selectingTags, setSelectingTags] = useState(false);
-  const [selectedTags, setSelectedTags] = useState(editingProduct ? editingProduct.tags : []);
-  const [photoURLs, setPhotoURLs] = useState(editingProduct ? editingProduct.photos : []); // first is reference photo, rest are additional photos
-  const [draggedPhotoIndex, setDraggedPhotoIndex] = useState(null);
-  const [name, setName] = useState(editingProduct ? editingProduct.name : "");
-  const [description, setDescription] = useState(editingProduct ? editingProduct.description : "");
-  const [quantity, setQuantity] = useState(editingProduct ? editingProduct.quantity : 0);
-  const [size, setSize] = useState(editingProduct ? editingProduct.size : "");
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [productDraft, setProductDraft] = useState(() => ({
+    name: editingProduct?.name ?? "",
+    description: singleExistingVariant?.description ?? editingProduct?.description ?? "",
+    materials: singleExistingVariant?.materials ?? editingProduct?.materials ?? [],
+    price: singleExistingVariant?.price ?? editingProduct?.price ?? 0,
+    category: editingProduct?.category ?? "",
+    tags: editingProduct?.tags ?? [],
+    is_hidden: editingProduct?.is_hidden ?? false,
+    variant_kind: getInitialVariantKind(editingProduct),
+  }));
+  const { name, description, materials, price, category, variant_kind: variantKind } = productDraft;
   const [materialInput, setMaterialInput] = useState("");
-  const [materials, setMaterials] = useState(
-    editingProduct ? (editingProduct.materials ? 
-      editingProduct.materials : []) :
-     []
+  const [priceInput, setPriceInput] = useState(singleExistingVariant || editingProduct
+    ? formatThousands(String(singleExistingVariant?.price ?? editingProduct.price))
+    : "");
+  const [variants, setVariants] = useState(() => editingProduct?.variants?.length
+    ? editingProduct.variants.map((variant) => ({
+      ...variant,
+      color_data: editingProduct.variant_kind === "color"
+        ? variant.color_data?.length ? [...variant.color_data] : ["#d9d9d9"]
+        : null,
+      description_override: editingProduct.variants.length === 1 ? null : variant.description_override ?? null,
+      price_override: editingProduct.variants.length === 1 ? null : variant.price_override ?? null,
+      materials_override: editingProduct.variants.length === 1 ? null : variant.materials_override ?? null,
+    }))
+    : [{ color_data: null, quantity: 0, photos: [], description_override: null, price_override: null, materials_override: null, is_showcase: true }]
   );
-  const [price, setPrice] = useState(editingProduct ? editingProduct.price : 0);
-  const [priceInput, setPriceInput] = useState(editingProduct ? formatThousands(editingProduct.price.toString()) : "");
-  const [category, setCategory] = useState(editingProduct ? editingProduct.category : "");
-  const [visibilidadAnuncio, setVisibilidadAnuncio] = useState(
-      editingProduct?.oculto ? "oculto" : "visible"
-  );
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState(() => {
+    const showcaseIndex = editingProduct?.variants?.findIndex((variant) => variant.is_showcase) ?? -1;
+    return showcaseIndex >= 0 ? showcaseIndex : 0;
+  });
+  const [choosingVariantKind, setChoosingVariantKind] = useState(false);
   const { apiUrl } = useContext(ApiContext);
+  const selectedVariant = variants[selectedVariantIndex] ?? variants[0];
+  const activeVariantIndex = variants[selectedVariantIndex] ? selectedVariantIndex : 0;
+  const hasMultipleVariants = variants.length > 1;
 
   const handlePriceChange = (event) => {
     const rawValue = event.target.value.replace(/[^\d]/g, "");
-    if (rawValue === "") {
-      setPriceInput("");
-      setPrice(0);
-      return;
-    }
-
-    setPriceInput(formatThousands(rawValue));
-    setPrice(Number(rawValue));
+    setVariantProperty("price", rawValue === "" ? "" : Number(rawValue));
   }
 
   const confirmTags = (tags) => {
     setSelectingTags(false);
-    setSelectedTags(tags);
+    setVariantProperty("tags", tags);
   }
 
   const uploadPhotos = async (files) => {
-    const readPromises = []
-    for (const file of files) {
-      const reader = new FileReader();
-      readPromises.push(new Promise((resolve) => {
-        reader.onload = () => resolve(reader.result);
-        reader.readAsDataURL(file);
-      }));
-    }
-    const urls = await Promise.all(readPromises);
     const form = new FormData();
     for (const file of files) {
       form.append("files", file);
@@ -68,73 +85,194 @@ export default function CreateAdvert({onPublish,editingProduct,switchShow}) {
       method: "POST",
       body: form
     });
-    return (await response.json())["urls"]
+    if (!response.ok) throw new Error("No se pudieron subir las imágenes.");
+    return (await response.json()).urls;
   }
 
-  const uploadReferencePhoto = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    const urls = await uploadPhotos([file]);
-    setPhotoURLs((currentURLs) => [urls[0], ...currentURLs.slice(1)]);
+  const setVariantProperty = (property, value, { forceProductValue = false, variantIndex = activeVariantIndex } = {}) => {
+    const targetVariant = variants[variantIndex];
+    const overrideProperty = variantOverrideProperties[property];
+    const isOverridden = overrideProperty && targetVariant?.[overrideProperty] !== null && targetVariant?.[overrideProperty] !== undefined;
+
+    if (overrideProperty && isOverridden && !forceProductValue) {
+      setVariants((current) => current.map((variant, index) => {
+        if (index !== variantIndex) return variant;
+        const currentValue = variant[overrideProperty];
+        const nextValue = typeof value === "function" ? value(currentValue) : value;
+        return {
+          ...variant,
+          [overrideProperty]: property === "price" && nextValue === "" ? null : nextValue,
+        };
+      }));
+      return;
+    }
+
+    if (Object.hasOwn(productDraft, property)) {
+      const currentValue = productDraft[property];
+      const nextValue = typeof value === "function" ? value(currentValue) : value;
+      const productValue = property === "price"
+        ? nextValue === "" ? 0 : Number(nextValue)
+        : nextValue;
+      setProductDraft((current) => ({ ...current, [property]: productValue }));
+
+      if (property === "price") {
+        setPriceInput(nextValue === "" ? "" : formatThousands(String(productValue)));
+      }
+      return;
+    }
+
+    if (property === "is_showcase") {
+      setVariants((current) => current.map((variant, index) => ({
+        ...variant,
+        is_showcase: Boolean(value) && index === variantIndex,
+      })));
+      return;
+    }
+
+    setVariants((current) => current.map((variant, index) => {
+      if (index !== variantIndex) return variant;
+      const nextValue = typeof value === "function" ? value(variant[property]) : value;
+      return { ...variant, [property]: property === "quantity" ? Number(nextValue) : nextValue };
+    }));
   }
 
-  const uploadAdditionalPhotos = async (event) => {
-    const files = event.target.files;
+  const setVariantColor = (colorIndex, color) => {
+    setVariantProperty("color_data", (current) => (
+      (Array.isArray(current) && current.length > 0 ? current : ["#d9d9d9"])
+        .map((currentColor, index) => index === colorIndex ? color : currentColor)
+    ));
+  }
+
+  const setVariantName = (value, variantIndex = activeVariantIndex) => {
+    setVariants((current) => current.map((variant, index) => (
+      index === variantIndex ? { ...variant, name: value } : variant
+    )));
+  }
+
+  const addVariantColor = () => {
+    setVariantProperty("color_data", (current) => [
+      ...(Array.isArray(current) && current.length > 0 ? current : ["#d9d9d9"]),
+      "#d9d9d9",
+    ]);
+  }
+
+  const setVariantOverride = (property, override, variantIndex = activeVariantIndex) => {
+    if (typeof override !== "boolean") {
+      throw new TypeError("El override de una variante debe ser true o false.");
+    }
+    const overrideProperty = variantOverrideProperties[property];
+    if (!overrideProperty) {
+      throw new RangeError(`La propiedad "${property}" no admite override.`);
+    }
+
+    setVariants((current) => current.map((variant, index) => {
+      if (index !== variantIndex) return variant;
+      return {
+        ...variant,
+        [overrideProperty]: override
+          ? property === "materials" ? [...productDraft[property]] : productDraft[property]
+          : null,
+      };
+    }));
+  }
+
+  const uploadVariantPhotos = async (event) => {
+    const input = event.currentTarget;
+    const files = input.files;
     if (!files || files.length === 0) return;
-    const urls = await uploadPhotos(files);
-    setPhotoURLs((currentURLs) => [...currentURLs, ...urls]);
+    setIsUploadingPhotos(true);
+    try {
+      const urls = await uploadPhotos(files);
+      setVariantProperty("photos", (current) => [...(current ?? []), ...urls]);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudieron subir las imágenes.");
+    } finally {
+      input.value = "";
+      setIsUploadingPhotos(false);
+    }
   }
 
-  const moveAdditionalPhoto = (fromIndex, toIndex) => {
-    if (fromIndex === toIndex) return;
+  const createVariant = (kind) => {
+    const newVariant = {
+      color_data: kind === "color" ? ["#d9d9d9"] : null,
+      quantity: 0,
+      photos: [],
+      description_override: null,
+      price_override: null,
+      materials_override: null,
+      is_showcase: false,
+    };
+    const newIndex = variants.length;
+    if (kind === "color") {
+      const firstVariantColors = variants[0]?.color_data;
+      setVariantProperty(
+        "color_data",
+        Array.isArray(firstVariantColors) && firstVariantColors.length > 0
+          ? firstVariantColors
+          : ["#d9d9d9"],
+        { variantIndex: 0 },
+      );
+    }
+    setVariants((current) => [...current, newVariant]);
+    setSelectedVariantIndex(newIndex);
+  }
 
-    setPhotoURLs((currentURLs) => {
-      const updatedURLs = [...currentURLs];
-      const [movedPhoto] = updatedURLs.splice(fromIndex, 1);
-      updatedURLs.splice(toIndex, 0, movedPhoto);
-      return updatedURLs;
+  const addVariant = () => {
+    if (!variantKind) {
+      setChoosingVariantKind(true);
+      return;
+    }
+    createVariant(variantKind);
+  }
+
+  const chooseVariantKind = (kind) => {
+    setProductDraft((current) => ({ ...current, variant_kind: kind }));
+    setChoosingVariantKind(false);
+    createVariant(kind);
+  }
+
+  const removeVariant = (index) => {
+    if (variants.length === 1) return;
+    const remaining = variants.filter((_, currentIndex) => currentIndex !== index);
+    if (!remaining.some((variant) => variant.is_showcase)) {
+      const newShowcaseIndex = variants.findIndex((_, currentIndex) => currentIndex !== index);
+      setVariantProperty("is_showcase", true, { variantIndex: newShowcaseIndex });
+    }
+    if (remaining.length === 1) {
+      const [onlyVariant] = remaining;
+      const remainingIndex = index === 0 ? 1 : 0;
+      const nextPrice = onlyVariant.price_override ?? price;
+      setVariantProperty("price", nextPrice, { forceProductValue: true, variantIndex: remainingIndex });
+      setVariantProperty("description", onlyVariant.description_override ?? description, { forceProductValue: true, variantIndex: remainingIndex });
+      setVariantProperty("materials", onlyVariant.materials_override ?? materials, { forceProductValue: true, variantIndex: remainingIndex });
+      setVariantOverride("description", false, remainingIndex);
+      setVariantOverride("price", false, remainingIndex);
+      setVariantOverride("materials", false, remainingIndex);
+      if (variantKind !== "color") {
+        setVariantProperty("color_data", null, { variantIndex: remainingIndex });
+        setProductDraft((current) => ({ ...current, variant_kind: null }));
+      }
+    }
+    setVariants((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    setSelectedVariantIndex((current) => {
+      if (current === index) return Math.max(0, index - 1);
+      return current > index ? current - 1 : current;
     });
   }
 
-  const removeAdditionalPhoto = (index) => {
-    setPhotoURLs((currentURLs) => currentURLs.filter((_, currentIndex) => currentIndex !== index + 1))
-  }
-
-  const handlePhotoDragStart = (index) => {
-    setDraggedPhotoIndex(index + 1);
-  }
-
-  const handlePhotoDragOver = (event) => {
-    event.preventDefault();
-  }
-
-  const handlePhotoDrop = (index) => {
-    if (draggedPhotoIndex === null) return;
-
-    const fromIndex = draggedPhotoIndex;
-    const toIndex = index + 1;
-    setDraggedPhotoIndex(null);
-    moveAdditionalPhoto(fromIndex, toIndex);
-  }
-
-  const handlePhotoDragEnd = () => {
-    setDraggedPhotoIndex(null);
-  }
-
   const removeTag = (tagToRemove) => {
-    setSelectedTags((currentTags) => currentTags.filter((tag) => tag !== tagToRemove));
+    setVariantProperty("tags", (currentTags) => currentTags.filter((tag) => tag !== tagToRemove));
   }
 
   const addMaterial = () => {
     const nextMaterial = materialInput.trim();
-    if (!nextMaterial || materials.includes(nextMaterial)) return;
-
-    setMaterials((currentMaterials) => [...currentMaterials, nextMaterial]);
+    if (!nextMaterial || variantMaterials.includes(nextMaterial)) return;
+    setVariantProperty("materials", (current) => [...current, nextMaterial]);
     setMaterialInput("");
   }
 
   const removeMaterial = (materialToRemove) => {
-    setMaterials((currentMaterials) => currentMaterials.filter((material) => material !== materialToRemove));
+    setVariantProperty("materials", (current) => current.filter((material) => material !== materialToRemove));
   }
 
   const handleMaterialKeyDown = (event) => {
@@ -145,226 +283,118 @@ export default function CreateAdvert({onPublish,editingProduct,switchShow}) {
   }
 
   const publish=async () => {
-    if (!name || !description || !category || price <= 0 || photoURLs.length === 0 || quantity <= 0 || !visibilidadAnuncio) {
+    if (!name.trim() || !description.trim() || !category || price <= 0 || variants.length === 0) {
       alert("Por favor, complete todos los campos requeridos.");
       return;
     }
 
-    if (editingProduct) {
-      const payload = {
-        producto: editingProduct,
-        token: localStorage.getItem('token')
-      };
-      payload.producto.name = name;
-      payload.producto.description = description;
-      payload.producto.quantity = quantity;
-      payload.producto.size = size;
-      payload.producto.materials = materials;
-      payload.producto.price = price;
-      payload.producto.category = category;
-      payload.producto.tags = selectedTags;
-      payload.producto.photos = photoURLs;
-      payload.producto.oculto = visibilidadAnuncio === "oculto";
-      
-      const response = await fetch(`${apiUrl}/productos/${payload.producto.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-      if (response.ok) {
-        alert("Producto actualizado exitosamente");
-        onPublish();
-      }
+      if (variants.some((variant) => variant.quantity < 0 || variant.photos.length === 0)) {
+        alert("Cada variante debe tener una cantidad válida y al menos una foto.");
+      return;
     }
-    else{
-      const payload = {
-            producto: {
-              name,
-              description,
-              quantity,
-              size,
-              materials,
-              price,
-              category,
-              tags: selectedTags,
-              photos: photoURLs,
-            },
-            token: localStorage.getItem('token')
-          }
-          const response = await fetch(`${apiUrl}/productos/`,{
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-          });
-          if (response.ok) {
-            alert("Producto publicado exitosamente");
-            onPublish();
-          }
+
+    if (variants.filter((variant) => variant.is_showcase).length !== 1) {
+      alert("Selecciona una variante de escaparate.");
+      return;
+    }
+
+    const productData = {
+      ...productDraft,
+      variant_kind: variantKind ?? "none",
+      variants: variants.map(({ color_data, ...variant }) => ({
+        ...variant,
+        color_data: variantKind === "color" ? color_data ?? ["#d9d9d9"] : null,
+      })),
+    };
+    const payload = { producto: productData, token: localStorage.getItem('token') };
+
+    try {
+      const response = await fetch(`${apiUrl}/productos/${editingProduct ? `${editingProduct.id}` : ""}`, {
+        method: editingProduct ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("No se pudo guardar el producto.");
+      alert(editingProduct ? "Producto actualizado exitosamente" : "Producto publicado exitosamente");
+      onPublish();
+    } catch (error) {
+      alert(error.message);
     }
   }
 
+  const variantMaterials = selectedVariant?.materials_override ?? materials;
+  const priceIsOwn = (selectedVariant?.price_override ?? null) !== null;
+  const descriptionIsOwn = (selectedVariant?.description_override ?? null) !== null;
+  const materialsAreOwn = (selectedVariant?.materials_override ?? null) !== null;
+  const variantPhotos = selectedVariant?.photos ?? [];
+  const editorValues = {
+    variants,
+    selectedVariant,
+    activeVariantIndex,
+    variantKind,
+    hasMultipleVariants,
+    priceIsOwn,
+    descriptionIsOwn,
+    materialsAreOwn,
+    effectiveDescription: selectedVariant?.description_override ?? description,
+    variantMaterials,
+    priceInput,
+    materialInput,
+  };
+  const editorActions = {
+    addVariant,
+    removeVariant,
+    selectVariant: setSelectedVariantIndex,
+    setVariantProperty,
+    setVariantOverride,
+    setVariantColor,
+    setVariantName,
+    addVariantColor,
+    handlePriceChange,
+    setMaterialInput,
+    handleMaterialKeyDown,
+    addMaterial,
+    removeMaterial,
+  };
+
   return (
     <div className="create-advert-container">
-      <div className="create-left-card">
-        <input id="reference-photo-input" type="file" accept="image/*" className="upload-input" onChange={uploadReferencePhoto} />
-        <input id="additional-photos-input" type="file" accept="image/*" multiple className="upload-input" onChange={uploadAdditionalPhotos} />
-        <div className="image-window">
-          {
-            photoURLs.length > 0 ? <img src={photoURLs[0]} alt="Referencia" className="reference-img"/> : <p>Sube una foto de referencia y aparecerá aquí</p>
-          }
-        </div>
-        <h3 className="reference-caption">Foto de Referencia *</h3>
-        <label htmlFor="reference-photo-input" className="btn btn-primary upload-btn"> {photoURLs.length > 0 ? "Cambiar foto de referencia" : "Subir foto de referencia"}</label>
-        <h2>Otras fotos</h2>
-        <label htmlFor="additional-photos-input" className="btn btn-primary upload-btn">Subir fotos extra</label>
-        <div className="additional-photos">
-          {photoURLs.slice(1).map((url, index) => (
-            <div
-              key={url}
-              className="additional-photo-btn"
-              draggable
-              onDragStart={() => handlePhotoDragStart(index)}
-              onDragOver={handlePhotoDragOver}
-              onDrop={() => handlePhotoDrop(index)}
-              onDragEnd={handlePhotoDragEnd}
-            >
-              <img src={url} alt={`Foto adicional ${index + 1}`} className="additional-img" />
-              <button
-                type="button"
-                className="additional-photo-remove"
-                aria-label={`Eliminar foto adicional ${index + 1}`}
-                onClick={() => removeAdditionalPhoto(index)}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
+      <section className="create-image-column" aria-label="Fotos de la variante seleccionada">
+        <PhotoListEditor
+          name={name}
+          variantPhotos={variantPhotos}
+          hasMultipleVariants={hasMultipleVariants}
+          isUploadingPhotos={isUploadingPhotos}
+          onUploadPhotos={uploadVariantPhotos}
+          setVariantProperty={setVariantProperty}
+        />
+      </section>
 
       <div className="create-right-card">
-        <h2 className="create-title">Nueva Pieza</h2>
-          <label className="form-label">
-            Nombre *
-            <input className="text-input" type="text" name="name" value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-
-          <label className="form-label">
-            Descripción del producto *
-            <textarea className="textarea-input" name="description" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-
-          <label className="form-label">
-            Cantidad Disponible *
-            <input className="text-input" type="number" name="quantity" value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value))} />
-          </label>
-          <label className="form-label">
-            Tamaño
-            <input className="text-input" type="text" name="size" value={size} onChange={(e) => setSize(e.target.value)} />
-          </label>
-          <label className="form-label">
-            Materiales
-            <div className="materials-input-row">
-              <input
-                className="text-input materials-input"
-                type="text"
-                name="materials"
-                value={materialInput}
-                onChange={(e) => setMaterialInput(e.target.value)}
-                onKeyDown={handleMaterialKeyDown}
-                placeholder="Escribe un material y agrégalo"
-              />
-              <button type="button" className="materials-add-btn" onClick={addMaterial}>
-                Agregar
-              </button>
-            </div>
-          </label>
-          <div className="materials-list">
-            {materials.map((material) => (
-              <span className="selected-tag-chip" key={material}>
-                <span>{material}</span>
-                <button
-                  type="button"
-                  className="selected-tag-remove"
-                  aria-label={`Quitar ${material}`}
-                  onClick={() => removeMaterial(material)}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-          <label className="form-label">
-            Precio *
-            <input
-              className="text-input"
-              type="text"
-              inputMode="decimal"
-              name="price"
-              value={priceInput}
-              onChange={handlePriceChange}
-            />
-          </label>
-          <label className="form-label">
-            Categoría *
-            <select className="text-input category-select" name="category" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Selecciona una categoría</option>
-              <option value="collares">Collares</option>
-              <option value="manillas">Manillas</option>
-              <option value="aretes">Aretes</option>
-            </select>
-          </label>
-          <label className="form-label"> 
-          Visibilidad del Anuncio *
-          </label>
-          <label className="radio-input form-label">
-            <input  className="radio-btn"
-                type="radio"
-                name="visibilidad"
-                value="visible"
-                checked={visibilidadAnuncio === "visible"}
-                onChange={() => setVisibilidadAnuncio("visible")}
-            />
-            Visible
-            <input  className="radio-btn"
-                type="radio"
-                name="visibilidad"
-                value="oculto"
-                checked={visibilidadAnuncio === "oculto"}
-                onChange={() => setVisibilidadAnuncio("oculto")}
-            />
-            Oculto
-          </label>
-          <label className="form-label">
-            Palabras Clave
-          </label>
-          <div className="selected-tags-list">
-            {selectedTags.map((tag) => (
-              <span className="selected-tag-chip" key={tag}>
-                <span>{tag}</span>
-                <button
-                  type="button"
-                  className="selected-tag-remove"
-                  aria-label={`Quitar ${tag}`}
-                  onClick={() => removeTag(tag)}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-          <button onClick={() => setSelectingTags(true)} className="select-tags-btn">
-            Agregar palabras clave
-          </button>
-          {selectingTags && <TagDialogue initialSelectedTags={selectedTags} onConfirm={confirmTags} />}
-          <button onClick={publish} className={"btn btn-primary publish-btn"}>
-            {editingProduct ? "Guardar Cambios" : "Publicar Pieza"}
-          </button>
+        <h2 className="create-title">{editingProduct ? "Editar Pieza" : "Nueva Pieza"}</h2>
+        <ProductFieldsEditor
+          draft={productDraft}
+          selectingTags={selectingTags}
+          onChange={setVariantProperty}
+          onOpenTags={() => setSelectingTags(true)}
+          onConfirmTags={confirmTags}
+          onRemoveTag={removeTag}
+        />
+        <VariantEditor values={editorValues} actions={editorActions} />
+        <button onClick={publish} className="btn btn-primary publish-btn" title={editingProduct ? "Guarda los cambios del anuncio." : "Publica la pieza en el catálogo."}>
+          {editingProduct ? "Guardar Cambios" : "Publicar Pieza"}
+        </button>
       </div>
+      {choosingVariantKind && (
+        <div className="variant-type-backdrop">
+          <section className="variant-type-dialogue" role="dialog" aria-modal="true" aria-labelledby="variant-type-title">
+            <h2 id="variant-type-title">¿Cómo quieres que se presenten las variantes de este producto?</h2>
+            <button type="button" className="materials-add-btn" onClick={() => chooseVariantKind("color")} title="Crea variantes seleccionando un color.">Por color</button>
+            <button type="button" className="materials-add-btn" onClick={() => chooseVariantKind("name")} title="Crea variantes con un nombre personalizado.">Por nombre</button>
+            <button type="button" className="materials-add-btn" onClick={() => setChoosingVariantKind(false)} title="Cierra el diálogo sin agregar una variante.">Cancelar</button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

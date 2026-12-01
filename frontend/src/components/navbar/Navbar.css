@@ -48,6 +48,11 @@
   border-radius: 40px;
 }
 
+.search-input,
+.search-input-mobile {
+  height: 28px;
+}
+
 /* Logo */
 
 .nav-brand {
@@ -281,7 +286,7 @@ input{
 }
 
 /* Mobile Responsive */
-@media (max-aspect-ratio: 1/1) {
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .navbar {
     padding: 1rem;
   }
@@ -406,9 +411,13 @@ input{
   .hidden-login{
     display:block;
   }
+
+  .super-thin-search{
+    display:block;
+  }
 }
 
-@media (max-aspect-ratio: 1/2) {
+@media (max-aspect-ratio: 1/1.5) {
   .navbar {
     padding: 0.75rem;
   }
@@ -448,7 +457,4 @@ input{
     align-items:start;
   }
 
-  .super-thin-search{
-    display:block;
-  }
 }

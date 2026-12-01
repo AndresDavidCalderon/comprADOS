@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE product_variants
+    ADD COLUMN IF NOT EXISTS name TEXT;
+
+COMMIT;
