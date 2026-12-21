@@ -81,6 +81,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     for (const file of files) {
       form.append("files", file);
     }
+    form.append("token", localStorage.getItem("token") || "");
     const response = await fetch(`${apiUrl}/productos/imagenes/temporales`, {
       method: "POST",
       body: form

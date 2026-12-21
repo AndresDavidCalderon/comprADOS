@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, UploadFile, HTTPException
+from fastapi import APIRouter, Body, Form, UploadFile, HTTPException
 from rapidfuzz import process, fuzz,utils
 import cloudinary
 import cloudinary.uploader
@@ -291,9 +291,19 @@ def get_productos():
         return [producto.to_dict() for producto in productos]
 
 # Las imagenes son primero subidas "temporalmente", huerfanas, y luego se asocian a un producto cuando este es creado.
-@router.post("/imagenes/temporales")
-def upload_temporary_image(files :list[UploadFile]):
+@router.post(
+    "/imagenes/temporales",
+    summary="Subir imágenes temporales",
+    description="Requiere un token de administrador válido como campo del formulario multipart.",
+    responses={
+        401: {"description": "El token falta, es inválido o ya no es válido."},
+    },
+)
+def upload_temporary_image(files: list[UploadFile], token: str = Form(...)):
     """Endpoint para subir una imagen temporal a Cloudinary"""
+    if not verifyToken(token):
+        raise HTTPException(status_code=401, detail="Token inválido o expirado.")
+
     urls = []
     for file in files:
         result = cloudinary.uploader.upload(file.file, folder="productos/temporal")

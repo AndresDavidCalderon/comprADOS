@@ -257,3 +257,38 @@ def test_delete_product_rejects_missing_or_invalid_security_token(monkeypatch, b
 
     assert error.value.status_code == 401
     assert received_tokens == [body.get("token")]
+
+
+def test_temporary_image_upload_openapi_requires_multipart_token():
+    app = FastAPI()
+    app.include_router(router)
+    operation = app.openapi()["paths"]["/productos/imagenes/temporales"]["post"]
+    request_body = operation["requestBody"]
+    schema_ref = request_body["content"]["multipart/form-data"]["schema"]["$ref"]
+    schema_name = schema_ref.rsplit("/", 1)[-1]
+    body_schema = app.openapi()["components"]["schemas"][schema_name]
+
+    assert request_body["required"] is True
+    assert body_schema["required"] == ["files", "token"]
+    assert body_schema["properties"]["token"]["type"] == "string"
+    assert "401" in operation["responses"]
+
+
+def test_temporary_image_upload_rejects_invalid_token_before_upload(monkeypatch):
+    received_tokens = []
+
+    def reject_token(token):
+        received_tokens.append(token)
+        return False
+
+    def unexpected_upload(*_args, **_kwargs):
+        raise AssertionError("Cloudinary must not be called for an invalid token")
+
+    monkeypatch.setattr(productos_module, "verifyToken", reject_token)
+    monkeypatch.setattr(productos_module.cloudinary.uploader, "upload", unexpected_upload)
+
+    with pytest.raises(HTTPException) as error:
+        productos_module.upload_temporary_image([], "invalid-token")
+
+    assert error.value.status_code == 401
+    assert received_tokens == ["invalid-token"]
