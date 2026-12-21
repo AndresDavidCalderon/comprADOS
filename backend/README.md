@@ -45,6 +45,17 @@ puerto HTTP y, si no se define, se usa `8000`.
 
 No subas el archivo `.env` al repositorio ni compartas sus secretos.
 
+### Generar un hash de contraseña de administrador
+
+Desde `backend/`, con el entorno virtual activado, ejecuta:
+
+```bash
+python hash_admin_password.py
+```
+
+El programa solicita la contraseña dos veces sin mostrarla y escribe el hash bcrypt
+para copiarlo en `credentials.password_hash`. No guarda ni inserta la contraseña.
+
 ### 4. Ejecutar servidor
 ```bash
 python main.py

@@ -1,9 +1,10 @@
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import ValidationError
 
+from app.routes import productos as productos_module
 from app.routes.productos import (
     Product,
     ProductInput,
@@ -211,3 +212,48 @@ def test_swagger_documents_product_kind_enum_and_variant_fields():
     assert components["ProductVariantOutput"]["properties"]["name"]["anyOf"]
     assert schema["paths"]["/productos/"]["post"]["requestBody"]
     assert schema["paths"]["/productos/{producto_id}"]["patch"]["requestBody"]
+
+
+def test_delete_product_openapi_documents_token_and_validation_errors():
+    app = FastAPI()
+    app.include_router(router)
+    operation = app.openapi()["paths"]["/productos/{producto_id}"]["delete"]
+    request_body = operation["requestBody"]
+    body_schema = request_body["content"]["application/json"]["schema"]
+
+    assert request_body["required"] is True
+    assert body_schema["required"] == ["token"]
+    assert body_schema["properties"]["token"]["type"] == "string"
+    assert body_schema["additionalProperties"] is True
+    assert (
+        request_body["content"]["application/json"]["examples"]["admin"]["value"]
+        == {"token": "<token-obtenido-de-login>"}
+    )
+    assert "401" in operation["responses"]
+    assert "404" in operation["responses"]
+    validation_response = operation["responses"]["422"]
+    assert validation_response["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/HTTPValidationError"
+    }
+    assert set(validation_response["content"]["application/json"]["examples"]) == {
+        "invalid_product_id",
+        "missing_body",
+        "body_not_object",
+    }
+
+
+@pytest.mark.parametrize("body", [{}, {"token": "expired-token"}])
+def test_delete_product_rejects_missing_or_invalid_security_token(monkeypatch, body):
+    received_tokens = []
+
+    def reject_token(token):
+        received_tokens.append(token)
+        return False
+
+    monkeypatch.setattr(productos_module, "verifyToken", reject_token)
+
+    with pytest.raises(HTTPException) as error:
+        productos_module.delete_producto(1, body)
+
+    assert error.value.status_code == 401
+    assert received_tokens == [body.get("token")]

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, HTTPException
+from fastapi import APIRouter, Body, UploadFile, HTTPException
 from rapidfuzz import process, fuzz,utils
 import cloudinary
 import cloudinary.uploader
@@ -418,11 +418,125 @@ def update_producto(producto_id: int, body: UpdateProductRequest):
         session.expire(producto, ["variants"])
         return producto.to_dict()
 
-@router.delete("/{producto_id}")
-def delete_producto(producto_id: int, body: dict):
+@router.delete(
+    "/{producto_id}",
+    summary="Eliminar producto",
+    description=(
+        "Elimina el producto indicado. El cuerpo JSON debe incluir `token`, "
+        "un token válido obtenido mediante `POST /auth/login`. El token se envía "
+        "en el cuerpo, no en un encabezado Authorization. Un token ausente o "
+        "inválido produce 401."
+    ),
+    responses={
+        200: {
+            "description": "Producto eliminado exitosamente.",
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "properties": {"message": {"type": "string"}},
+                        "required": ["message"],
+                    },
+                    "example": {"message": "Producto eliminado exitosamente"},
+                }
+            },
+        },
+        401: {
+            "description": "El cuerpo no contiene un token válido.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Token inválido o expirado."}
+                }
+            },
+        },
+        404: {
+            "description": "No existe un producto con ese ID.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Producto no encontrado."}
+                }
+            },
+        },
+        422: {
+            "description": (
+                "El ID debe ser un entero y el cuerpo debe ser un objeto JSON. "
+                "Cada elemento de `detail` indica la ubicación (`loc`), el "
+                "mensaje (`msg`) y el tipo de error (`type`)."
+            ),
+            "content": {
+                "application/json": {
+                    "schema": {"$ref": "#/components/schemas/HTTPValidationError"},
+                    "examples": {
+                        "invalid_product_id": {
+                            "summary": "El ID de la ruta no es un entero",
+                            "value": {
+                                "detail": [
+                                    {
+                                        "type": "int_parsing",
+                                        "loc": ["path", "producto_id"],
+                                        "msg": "Input should be a valid integer",
+                                        "input": "abc",
+                                    }
+                                ]
+                            },
+                        },
+                        "missing_body": {
+                            "summary": "Falta el cuerpo JSON",
+                            "value": {
+                                "detail": [
+                                    {
+                                        "type": "missing",
+                                        "loc": ["body"],
+                                        "msg": "Field required",
+                                    }
+                                ]
+                            },
+                        },
+                        "body_not_object": {
+                            "summary": "El cuerpo JSON no es un objeto",
+                            "value": {
+                                "detail": [
+                                    {
+                                        "type": "dict_type",
+                                        "loc": ["body"],
+                                        "msg": "Input should be a valid dictionary",
+                                        "input": [],
+                                    }
+                                ]
+                            },
+                        },
+                    },
+                }
+            },
+        },
+    },
+)
+def delete_producto(
+    producto_id: int,
+    body: dict = Body(
+        ...,
+        description="Objeto JSON con el token de seguridad requerido.",
+        openapi_examples={
+            "admin": {
+                "summary": "Token de administrador",
+                "value": {"token": "<token-obtenido-de-login>"},
+            }
+        },
+        json_schema_extra={
+            "properties": {
+                "token": {
+                    "type": "string",
+                    "description": "Token válido devuelto por POST /auth/login.",
+                }
+            },
+            "required": ["token"],
+            "additionalProperties": True,
+        },
+    ),
+):
+    """Elimina un producto usando un token de seguridad enviado en el cuerpo."""
     if not verifyToken(body.get("token")):
         raise HTTPException(status_code=401, detail="Token inválido o expirado.")
-    """Endpoint para eliminar un producto por su ID"""
     with Session(engine) as session:
         producto = session.query(Product).filter(Product.id == producto_id).first()
         if not producto:
