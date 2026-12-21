@@ -7,16 +7,18 @@ const cartContext = createContext({
 })
 
 export function CartProvider({ children, checkOutEnabled = true, formEnabled = false }) {
+    const getCartItemId = (item) => item.variant_id ?? item.id
     const [cartItems, setCartItems] = useState([])
     const addToCart = (product) => {
     if (!checkOutEnabled) return
 
     setCartItems((prevItems) => {
-        const existingItem = prevItems.find((item) => item.id === product.id)
+        const productId = getCartItemId(product)
+        const existingItem = prevItems.find((item) => getCartItemId(item) === productId)
 
         if (existingItem) {
         return prevItems.map((item) =>
-            item.id === product.id
+            getCartItemId(item) === productId
             ? {
                 ...item,
                 quantityOnCart: item.quantityOnCart + 1,
@@ -31,11 +33,11 @@ export function CartProvider({ children, checkOutEnabled = true, formEnabled = f
 
     const incrementQuantity = (id) => {
         console.log('Decrementing quantity for item with id:', id);
-        const item = cartItems.find(item => item.id === id);
+        const item = cartItems.find(item => getCartItemId(item) === id);
         if (item.quantityOnCart < item.quantity) {
         setCartItems((prevItems) =>
             prevItems.map((item) =>
-            item.id === id
+            getCartItemId(item) === id
                 ? {
                     ...item,
                     quantityOnCart: item.quantityOnCart + 1,
@@ -51,7 +53,7 @@ export function CartProvider({ children, checkOutEnabled = true, formEnabled = f
         setCartItems((prevItems) =>
         prevItems
             .map((item) =>
-            item.id === id
+            getCartItemId(item) === id
                 ? {
                     ...item,
                     quantityOnCart: Math.max(0, item.quantityOnCart - 1),

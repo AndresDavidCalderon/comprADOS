@@ -28,9 +28,12 @@ export default function ProductList({ products }) {
         const showcaseVariant = getShowcaseVariant(product)
         const image = showcaseVariant?.photos?.[0] || product.photos?.[0] || product.image || ''
         const price = showcaseVariant?.price ?? product.price
-        const cartItem = showcaseVariant
-          ? { ...product, ...showcaseVariant, id: showcaseVariant.id, product_id: product.id, variant_id: showcaseVariant.id, name: product.name }
+        const displayedProduct = showcaseVariant
+          ? { ...product, ...showcaseVariant, name: product.name }
           : product
+        const cartItem = showcaseVariant
+          ? { ...displayedProduct, product_id: product.id, variant_id: showcaseVariant.id }
+          : displayedProduct
 
         return (
           <article className="product-card" key={product.id} onClick={() => openDetalles(product)}>

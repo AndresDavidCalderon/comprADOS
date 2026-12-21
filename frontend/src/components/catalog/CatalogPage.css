@@ -107,6 +107,8 @@
 @media (max-aspect-ratio:1/1) {
   .catalog-page {
     padding: 0rem;
+    margin-bottom:1rem;
+    margin-top:1rem;
   }
 
   .catalog-grid {

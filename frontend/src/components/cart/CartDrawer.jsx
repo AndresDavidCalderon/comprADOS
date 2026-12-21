@@ -1,5 +1,5 @@
-import { useState } from "react";
 import './CartDrawer.css'
+import VariantColorCircle from '../VariantColorCircle'
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat('es-CO', {
@@ -9,6 +9,25 @@ const formatCurrency = (value) =>
   }).format(value)
 
 const getItemImage = (item) => item.photos?.[0] || item.image || ''
+
+const getVariantDisplay = (item) => {
+  if (item.variant_id == null || !Array.isArray(item.variants) || item.variants.length < 2) return null
+
+  const variantIndex = item.variants.findIndex(
+    (variant) => String(variant.id) === String(item.variant_id),
+  )
+  const variant = variantIndex >= 0 ? item.variants[variantIndex] : item
+  const name = typeof variant.name === 'string' ? variant.name.trim() : ''
+  const colors = item.variant_kind === 'color' ? variant.color_data ?? [] : []
+
+  return {
+    name,
+    colors,
+    fallbackLabel: name || colors.length > 0
+      ? ''
+      : variantIndex >= 0 ? `Variante ${variantIndex + 1}` : 'Variante',
+  }
+}
 
 export default function CartDrawer({
   isOpen,
@@ -25,7 +44,6 @@ export default function CartDrawer({
   }
 
   const total = items.reduce((acc, item) => acc + item.price * item.quantityOnCart, 0)
-  const [showDatos, setShowDatos] = useState(false);
   return (
     <>
     <div className="cart-layer" role="dialog" aria-modal="true" aria-label="Carrito de compras">
@@ -48,29 +66,48 @@ export default function CartDrawer({
           {items.length === 0 ? (
             <p className="empty-cart">Tu carrito esta vacio.</p>
           ) : (
-            items.map((item) => (
-              <article className="cart-item" key={item.id}>
+            items.map((item) => {
+              const variantDisplay = getVariantDisplay(item)
+              return (
+              <article className="cart-item" key={item.variant_id ?? item.id}>
                 <img src={getItemImage(item)} alt={item.name} className="cart-item-image" />
                 <div className="cart-item-main">
                   <h3>{item.name}</h3>
-                  {item.variants?.length > 1 && item.variant_type && (
-                    <p className="cart-item-variant">{item.variant_type}</p>
+                  {variantDisplay && (
+                    <p className="cart-item-variant">
+                      {variantDisplay.name && <span>{variantDisplay.name}</span>}
+                      {variantDisplay.name && variantDisplay.colors.length > 0 && <span aria-hidden="true">·</span>}
+                      {variantDisplay.colors.length > 0 && (
+                        <>
+                          <span>Colores:</span>
+                          <span
+                            className="cart-item-color-swatch"
+                            role="img"
+                            aria-label={`Colores: ${variantDisplay.colors.join(', ')}`}
+                          >
+                            <VariantColorCircle colors={variantDisplay.colors} />
+                          </span>
+                        </>
+                      )}
+                      {variantDisplay.fallbackLabel && <span>{variantDisplay.fallbackLabel}</span>}
+                    </p>
                   )}
                   <p className="cart-item-price">{formatCurrency(item.price)}</p>
                 </div>
                 <div className="quantity-controls" aria-label={`Cantidad de ${item.name}`}>
-                  <button type="button" onClick={() => onDecrement(item.id)}>
+                  <button type="button" onClick={() => onDecrement(item.variant_id ?? item.id)}>
                     -
                   </button>
                   <span>{item.quantityOnCart}</span>
-                  <button type="button" onClick={() => onIncrement(item.id)}
+                  <button type="button" onClick={() => onIncrement(item.variant_id ?? item.id)}
                     disabled={item.quantityOnCart >= item.quantity}
                     >
                     +
                   </button>
                 </div>
               </article>
-            ))
+              )
+            })
           )}
         </div>
 

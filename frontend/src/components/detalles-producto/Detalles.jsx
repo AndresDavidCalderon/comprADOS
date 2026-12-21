@@ -34,11 +34,9 @@ export default function Detalles() {
         ? {
             ...selectedProduct,
             ...selectedVariant,
+            name: selectedProduct.name,
             description: selectedVariant.description_override ?? selectedProduct.description,
         }
-        : selectedProduct
-    const selectedCartItem = selectedVariant
-        ? { ...selectedProduct, ...selectedVariant, id: selectedVariant.id, product_id: selectedProduct.id, variant_id: selectedVariant.id, name: selectedProduct.name }
         : selectedProduct
 
     return (
@@ -96,7 +94,15 @@ export default function Detalles() {
                             <h4>{formatCurrency(displayedProduct.price)}</h4>
                         </div>
                         {checkOutEnabled && (
-                            <button className="btn-pop" disabled={displayedProduct.quantity <= 0} onClick={() => addToCart(selectedCartItem)}>
+                            <button
+                                className="btn-pop"
+                                disabled={displayedProduct.quantity <= 0}
+                                onClick={() => addToCart({
+                                    ...displayedProduct,
+                                    product_id: selectedProduct.id,
+                                    variant_id: selectedVariant?.id ?? null,
+                                })}
+                            >
                                 {displayedProduct.quantity > 0 ? "Agregar al carrito" : "Agotado"}
                             </button>
                         )}
