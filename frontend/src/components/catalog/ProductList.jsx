@@ -35,6 +35,8 @@ export default function ProductList({ products }) {
         return (
           <article className="product-card" key={product.id} onClick={() => openDetalles(product)}>
             <img className="product-image" src={image} alt={product.name} />
+            <div className="product-info-section">
+              
             <div className="product-meta-row">
               <div>
                 <h3 className="product-name">{product.name}</h3>
@@ -55,6 +57,7 @@ export default function ProductList({ products }) {
                 <img src={cartAddIcon} alt="Agregar al carrito" className="add-to-cart-icon" />
               </button>
             )}
+            </div>
           </article>
         )
       })}

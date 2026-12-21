@@ -106,17 +106,18 @@
 
 @media (max-aspect-ratio:1/1) {
   .catalog-page {
-    padding: 1rem;
+    padding: 0rem;
   }
 
   .catalog-grid {
     grid-template-columns: 1fr;
     flex-direction: column;
     align-items: center;
+    width: 100%;
   }
 
   .product-card {
-    width: 90%;
+    width: 95%;
     min-width: 0;
     max-width: 400px;
     flex-direction: row;
@@ -135,25 +136,22 @@
     color: #1d1614;
   }
 
-  .product-price {
-    color: #241917;
-    font-size: 1.8rem;
-    font-weight: 700;
-  }
-
   .add-to-cart-btn {
-    font-size: 0vw;
-    position:absolute;
-    bottom: 0.5rem;
-    right: 1rem;
+    font-size: min(3vw, 1.25rem);
   }
 
   .product-price{
-    font-size: 2vw;
+    font-size: 4vw;
   }
 
-  .add-to-cart-icon {
-    display: block;
+  .product-meta-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding:0;
   }
 
+  .product-info-section{
+    padding:0.5rem;
+  }
 }
