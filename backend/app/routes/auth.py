@@ -3,7 +3,10 @@ from app.database.db import read_db, save_to_db,engine,Base
 from sqlalchemy import Column, String, Integer
 from sqlalchemy.orm import Session
 import bcrypt
+import logging
 import secrets
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/auth",
@@ -43,8 +46,17 @@ def login(datos: dict):
             raise HTTPException(status_code=400, detail="Usuario y contraseña son requeridos.")
 
         credential = session.query(Credential).filter(Credential.username == user).first()
+        valid_password = False
+        if credential:
+            try:
+                valid_password = bcrypt.checkpw(
+                    password_hash.encode("utf-8"),
+                    credential.password_hash.encode("utf-8"),
+                )
+            except ValueError:
+                logger.warning("Rejecting login because the stored password hash is malformed.")
 
-        if credential and bcrypt.checkpw(password_hash.encode('utf-8'), credential.password_hash.encode('utf-8')):
+        if valid_password:
             token = secrets.token_bytes(32)
             token_obj = Token(token=token.hex())
             session.add(token_obj)

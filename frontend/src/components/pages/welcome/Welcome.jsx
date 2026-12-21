@@ -3,19 +3,24 @@ import Collares from '../../collares/Collares'
 import Manillas from '../../manillas/Manillas'
 import Aretes from '../../aretes/Aretes'
 import { productCatalog } from '@/data/products'
+import { useState } from 'react'
 
 export default function Welcome({addToCart}) {
+    const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+
     return (
         <>
-            <div className="home-video-container">
-                <video autoPlay muted loop className="home-video">
-                    <source src="https://f005.backblazeb2.com/file/ados-video-bucker/hero-video.webm" type="video/webm" />
-                </video>
-                <header className="home-header">
-                    <h1>Bienvenidos a <span>ADOS Me Gusta</span></h1>
-                    <p>Inspirados en tí</p>
-                </header>
-            </div>
+            {!heroVideoFailed && (
+                <div className="home-video-container">
+                    <video autoPlay muted loop className="home-video" onError={() => setHeroVideoFailed(true)}>
+                        <source src="https://f005.backblazeb2.com/file/ados-video-bucker/hero-video.webm" type="video/webm" />
+                    </video>
+                    <header className="home-header">
+                        <h1>Bienvenidos a <span>ADOS Me Gusta</span></h1>
+                        <p>Inspirados en tí</p>
+                    </header>
+                </div>
+            )}
             <Collares
                 products={productCatalog.collares.products}
                 onAddToCart={addToCart}

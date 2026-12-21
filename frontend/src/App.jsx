@@ -18,6 +18,7 @@ import Manillas from './components/manillas/Manillas'
 import Aretes from './components/aretes/Aretes'
 import Search from '@/components/pages/search/Search'
 import { productCatalog } from './data/products'
+import { closestSpanishColorName } from './utils/colors'
 
 function App() {
   const [currentPage, setCurrentPage] = useState('home')
@@ -163,15 +164,33 @@ function App() {
 
   const continuarPorWhatsApp = () => {
     const productsMessage = cartItems.map((item) => {
-      const variantLine = item.variants?.length > 1 && item.variant_type
-        ? `  Variante: ${item.variant_type}`
+      const variants = Array.isArray(item.variants) ? item.variants : []
+      const variantIndex = variants.findIndex(
+        (variant) => String(variant.id) === String(item.variant_id),
+      )
+      const variant = item.variant_id != null
+        ? variants[variantIndex] ?? item
         : null
+      const variantName = typeof variant?.name === 'string' ? variant.name.trim() : ''
+      const variantColors = item.variant_kind === 'color' && Array.isArray(variant?.color_data)
+        ? variant.color_data.map(closestSpanishColorName).filter(Boolean)
+        : []
+      const variantDetails = [
+        variantName ? `Variante: ${variantName}` : null,
+        variantColors.length > 0 ? `Colores: ${variantColors.join(', ')}` : null,
+      ].filter(Boolean)
+      const variantLine = variantDetails.length > 0
+        ? `  ${variantDetails.join(' · ')}`
+        : variants.length > 1 && variant
+          ? `  Variante: ${variantIndex >= 0 ? `Variante ${variantIndex + 1}` : 'Variante seleccionada'}`
+          : null
+
       return [
         `- Producto: ${item.name}`,
         variantLine,
         `  Cantidad: ${item.quantityOnCart}`,
       ].filter(Boolean).join('\n')
-    }).join('\n')
+    }).join('\n\n')
     const message = `¡Hola! Quiero realizar este pedido:\n${productsMessage}`
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
     window.open(url, '_blank', 'noopener,noreferrer')
@@ -210,7 +229,7 @@ function App() {
           onDecrement={decrementQuantity}
           onCheckout={irACheckout}
           formEnabled={formEnabled}
-          onWhatsApp={continuarPorWhatsApp}
+          onWhatsApp={()=>{continuarPorWhatsApp(); setCartItems([]); setIsCartOpen(false)}}
         />
       )}
       <Detalles />
