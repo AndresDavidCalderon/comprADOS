@@ -1,6 +1,6 @@
 .login-modal{
     position: fixed;
-    z-index: 10;
+    z-index: 1300;
     background-color: white;
     left: 35vw;
     width: 30vw;
