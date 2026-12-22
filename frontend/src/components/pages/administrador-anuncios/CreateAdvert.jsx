@@ -81,6 +81,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     for (const file of files) {
       form.append("files", file);
     }
+    form.append("token", localStorage.getItem("token") || "");
     const response = await fetch(`${apiUrl}/productos/imagenes/temporales`, {
       method: "POST",
       body: form
@@ -176,9 +177,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     }));
   }
 
-  const uploadVariantPhotos = async (event) => {
-    const input = event.currentTarget;
-    const files = input.files;
+  const uploadVariantPhotos = async (files, input) => {
     if (!files || files.length === 0) return;
     setIsUploadingPhotos(true);
     try {
@@ -187,7 +186,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
     } catch (error) {
       alert(error instanceof Error ? error.message : "No se pudieron subir las imágenes.");
     } finally {
-      input.value = "";
+      if (input) input.value = "";
       setIsUploadingPhotos(false);
     }
   }
@@ -358,7 +357,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
   };
 
   return (
-    <div className="create-advert-container">
+    <div className="product-editor-container">
       <section className="create-image-column" aria-label="Fotos de la variante seleccionada">
         <PhotoListEditor
           name={name}

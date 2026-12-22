@@ -1,10 +1,10 @@
-.advert-list{
+.managed-product-list{
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     flex-direction: row;
 }
 
-.adverts-manager{
+.product-manager{
     padding:10px
 }

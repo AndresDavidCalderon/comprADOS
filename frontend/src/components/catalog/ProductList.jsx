@@ -28,13 +28,18 @@ export default function ProductList({ products }) {
         const showcaseVariant = getShowcaseVariant(product)
         const image = showcaseVariant?.photos?.[0] || product.photos?.[0] || product.image || ''
         const price = showcaseVariant?.price ?? product.price
-        const cartItem = showcaseVariant
-          ? { ...product, ...showcaseVariant, id: showcaseVariant.id, product_id: product.id, variant_id: showcaseVariant.id, name: product.name }
+        const displayedProduct = showcaseVariant
+          ? { ...product, ...showcaseVariant, name: product.name }
           : product
+        const cartItem = showcaseVariant
+          ? { ...displayedProduct, product_id: product.id, variant_id: showcaseVariant.id }
+          : displayedProduct
 
         return (
           <article className="product-card" key={product.id} onClick={() => openDetalles(product)}>
             <img className="product-image" src={image} alt={product.name} />
+            <div className="product-info-section">
+              
             <div className="product-meta-row">
               <div>
                 <h3 className="product-name">{product.name}</h3>
@@ -55,6 +60,7 @@ export default function ProductList({ products }) {
                 <img src={cartAddIcon} alt="Agregar al carrito" className="add-to-cart-icon" />
               </button>
             )}
+            </div>
           </article>
         )
       })}

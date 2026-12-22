@@ -31,6 +31,16 @@ export default function VariantEditor({ values, actions }) {
     addMaterial,
     removeMaterial,
   } = actions;
+  const selectedColors = selectedVariant?.color_data?.length
+    ? selectedVariant.color_data
+    : ["#d9d9d9"];
+
+  const removeVariantColor = (colorIndex) => {
+    if (!Array.isArray(selectedVariant?.color_data) || selectedVariant.color_data.length <= 1) {
+      return;
+    }
+    setVariantProperty("color_data", (colors) => colors.filter((_, index) => index !== colorIndex));
+  };
 
   return (
     <section className="variant-editor-list" aria-label="Ajustes de variantes">
@@ -104,8 +114,11 @@ export default function VariantEditor({ values, actions }) {
                 Colores de la variante
               </span>
               <div className="variant-colors">
-                {(selectedVariant.color_data?.length ? selectedVariant.color_data : ["#d9d9d9"]).map((color, colorIndex) => (
-                  <div className="color-input-row" key={`color-${colorIndex}`}>
+                {selectedColors.map((color, colorIndex) => (
+                  <div
+                    className={`color-input-row ${selectedColors.length > 1 ? "has-remove-color" : ""}`}
+                    key={`color-${colorIndex}`}
+                  >
                     <input
                       className="color-input"
                       type="color"
@@ -115,6 +128,17 @@ export default function VariantEditor({ values, actions }) {
                       title={`Elige el color ${colorIndex + 1} de esta variante.`}
                     />
                     <span>{color}</span>
+                    {selectedColors.length > 1 && (
+                      <button
+                        type="button"
+                        className="color-remove-button"
+                        onClick={() => removeVariantColor(colorIndex)}
+                        aria-label={`Quitar color ${colorIndex + 1}`}
+                        title={`Quitar color ${colorIndex + 1}`}
+                      >
+                        <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                      </button>
+                    )}
                   </div>
                 ))}
                 <button type="button" className="materials-add-btn" onClick={addVariantColor} title="Añade otro color a esta variante.">
@@ -155,6 +179,9 @@ export default function VariantEditor({ values, actions }) {
               min="0"
               value={selectedVariant.quantity}
               onChange={(event) => setVariantProperty("quantity", event.target.value)}
+              onBlur={(event) => {
+                if (event.target.value === "") setVariantProperty("quantity", 0);
+              }}
               title="Indica la cantidad disponible de esta variante."
             />
           </div>
