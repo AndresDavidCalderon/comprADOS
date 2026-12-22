@@ -1,4 +1,4 @@
-.create-advert-container{
+.product-editor-container{
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(360px, 1.05fr);
   gap: clamp(24px, 5vw, 72px);
@@ -354,12 +354,12 @@
   font-size: 24px;
 }
 
-.advert-settings{
+.product-settings{
   display: grid;
   gap: 16px;
 }
 
-.advert-visibility,
+.product-visibility,
 .tag-field{
   display: flex;
   flex-wrap: wrap;
@@ -367,7 +367,7 @@
   gap: 10px 16px;
 }
 
-.advert-visibility label{
+.product-visibility label{
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -650,7 +650,7 @@
 }
 
 @media (max-width: 760px){
-  .create-advert-container{
+  .product-editor-container{
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: 20px 16px 36px;

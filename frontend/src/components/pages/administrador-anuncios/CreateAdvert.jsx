@@ -359,7 +359,7 @@ export default function CreateAdvert({onPublish,editingProduct}) {
   };
 
   return (
-    <div className="create-advert-container">
+    <div className="product-editor-container">
       <section className="create-image-column" aria-label="Fotos de la variante seleccionada">
         <PhotoListEditor
           name={name}

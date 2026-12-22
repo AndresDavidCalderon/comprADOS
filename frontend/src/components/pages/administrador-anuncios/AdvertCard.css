@@ -1,4 +1,4 @@
-.advert-card{
+.managed-product-card{
     display: flex;
     flex-direction: row;
     position: relative;
@@ -11,7 +11,7 @@
 }
 
 
-.advert-image{
+.managed-product-image{
     position:absolute;
     right:10px;
     height:90%;
@@ -20,18 +20,18 @@
     top:5%;
 }
 @media (max-aspect-ratio: 1/1.3) {
-    .advert-card{
+    .managed-product-card{
         flex-direction: column;
         height: auto;
     }
-    .advert-image{
+    .managed-product-image{
         position:static;
         width:100%;
         height: auto;
     }
 }
 
-.advert-actions{
+.managed-product-actions{
     position: absolute;
     left: 12px;
     bottom: 12px;
@@ -40,15 +40,15 @@
     align-items: center;
 }
 
-.advert-edit-btn{
+.managed-product-action-btn{
     margin-top: 0;
 }
 
-.advert-hide-btn{
+.managed-product-hide-btn{
     background-color: #f2e1c2;
 }
 
-.advert-delete-btn{
+.managed-product-delete-btn{
     background-color: #b4233e;
     color: #fff;
 }
