@@ -179,6 +179,9 @@ export default function VariantEditor({ values, actions }) {
               min="0"
               value={selectedVariant.quantity}
               onChange={(event) => setVariantProperty("quantity", event.target.value)}
+              onBlur={(event) => {
+                if (event.target.value === "") setVariantProperty("quantity", 0);
+              }}
               title="Indica la cantidad disponible de esta variante."
             />
           </div>

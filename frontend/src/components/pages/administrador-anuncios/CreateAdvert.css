@@ -153,6 +153,53 @@
   cursor: pointer;
 }
 
+.thumbnail-reorder-button{
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 48%);
+  color: white;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.thumbnail-reorder-left{
+  left: 4px;
+}
+
+.thumbnail-reorder-right{
+  right: 4px;
+}
+
+.reference-thumbnail-wrap:hover .thumbnail-reorder-button,
+.reference-thumbnail-wrap:focus-within .thumbnail-reorder-button{
+  opacity: 1;
+  visibility: visible;
+}
+
+.thumbnail-reorder-button:disabled{
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.thumbnail-reorder-button:not(:disabled):hover{
+  background: rgb(0 0 0 / 68%);
+}
+
+.thumbnail-reorder-button:focus-visible{
+  outline: 2px solid var(--pop-violet);
+  outline-offset: 2px;
+}
+
 .reference-thumbnail:hover,
 .reference-thumbnail:focus-visible{
   border-color: var(--pop-violet);

@@ -18,6 +18,17 @@ export default function PhotoListEditor({
     });
   };
 
+  const moveSecondaryPhoto = (photoIndex, direction) => {
+    setVariantProperty("photos", (current) => {
+      const photos = [...(current ?? [])];
+      const currentIndex = photoIndex + 1;
+      const nextIndex = currentIndex + direction;
+      if (nextIndex < 1 || nextIndex >= photos.length) return photos;
+      [photos[currentIndex], photos[nextIndex]] = [photos[nextIndex], photos[currentIndex]];
+      return photos;
+    });
+  };
+
   const handlePhotoDrop = (event) => {
     event.preventDefault();
     if (variantPhotos.length > 0 || isUploadingPhotos) return;
@@ -102,6 +113,30 @@ export default function PhotoListEditor({
             >
               <img src={photo} alt={`Foto ${photoIndex + 2} de ${name || "la pieza"}`} />
             </button>
+            {variantPhotos.length > 2 && (
+              <>
+                <button
+                  type="button"
+                  className="thumbnail-reorder-button thumbnail-reorder-left"
+                  onClick={() => moveSecondaryPhoto(photoIndex, -1)}
+                  disabled={photoIndex === 0}
+                  title={`Mover foto ${photoIndex + 2} a la izquierda`}
+                  aria-label={`Mover foto ${photoIndex + 2} a la izquierda`}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                </button>
+                <button
+                  type="button"
+                  className="thumbnail-reorder-button thumbnail-reorder-right"
+                  onClick={() => moveSecondaryPhoto(photoIndex, 1)}
+                  disabled={photoIndex === variantPhotos.length - 2}
+                  title={`Mover foto ${photoIndex + 2} a la derecha`}
+                  aria-label={`Mover foto ${photoIndex + 2} a la derecha`}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="photo-remove-button thumbnail-photo-remove"
