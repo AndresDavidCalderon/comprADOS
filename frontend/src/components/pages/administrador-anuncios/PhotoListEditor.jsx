@@ -18,6 +18,19 @@ export default function PhotoListEditor({
     });
   };
 
+  const handlePhotoDrop = (event) => {
+    event.preventDefault();
+    if (variantPhotos.length > 0 || isUploadingPhotos) return;
+
+    const imageFiles = Array.from(event.dataTransfer.files)
+      .filter((file) => file.type.startsWith("image/"));
+    if (imageFiles.length === 0) {
+      alert("Solo se pueden agregar archivos de imagen.");
+      return;
+    }
+    onUploadPhotos(imageFiles);
+  };
+
   return (
     <div>
       <div className="image-heading-row">
@@ -41,13 +54,17 @@ export default function PhotoListEditor({
             type="file"
             accept="image/*"
             multiple
-            onChange={onUploadPhotos}
+            onChange={(event) => onUploadPhotos(event.currentTarget.files, event.currentTarget)}
             aria-label="Agregar fotos a la variante seleccionada"
             disabled={isUploadingPhotos}
           />
         </label>
       </div>
-      <div className="reference-image-frame">
+      <div
+        className="reference-image-frame"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={handlePhotoDrop}
+      >
         {variantPhotos.length > 0 ? (
           <>
             <img className="reference-img" src={variantPhotos[0]} alt={`Imagen principal de ${name || "la pieza"}`} />
@@ -63,9 +80,7 @@ export default function PhotoListEditor({
           </>
         ) : (
           <p className="empty-image-message">
-            {hasMultipleVariants
-              ? "Agrega fotos para esta variante con el botón «Agregar fotos»."
-              : "Agrega fotos para este producto"}
+            Arrastra una foto aquí o agrégala con el botón «Agregar fotos».
           </p>
         )}
       </div>
