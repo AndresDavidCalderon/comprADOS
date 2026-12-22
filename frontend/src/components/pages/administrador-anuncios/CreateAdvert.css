@@ -294,6 +294,7 @@
 }
 
 .color-input-row{
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -302,6 +303,44 @@
   border-radius: 999px;
   background: #c9d2da;
   font-weight: 500;
+}
+
+.color-input-row.has-remove-color:hover,
+.color-input-row.has-remove-color:focus-within{
+  padding-right: 46px;
+}
+
+.color-remove-button{
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #aeb9c2;
+  color: #171717;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.color-input-row:hover .color-remove-button,
+.color-input-row:focus-within .color-remove-button{
+  opacity: 1;
+}
+
+.color-remove-button:hover{
+  background: #98a5af;
+}
+
+.color-remove-button:focus-visible{
+  outline: 2px solid var(--pop-violet);
+  outline-offset: 2px;
 }
 
 .variant-colors{
