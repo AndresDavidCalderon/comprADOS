@@ -1,4 +1,4 @@
-.create-advert-container{
+.product-editor-container{
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(360px, 1.05fr);
   gap: clamp(24px, 5vw, 72px);
@@ -153,6 +153,53 @@
   cursor: pointer;
 }
 
+.thumbnail-reorder-button{
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 48%);
+  color: white;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.thumbnail-reorder-left{
+  left: 4px;
+}
+
+.thumbnail-reorder-right{
+  right: 4px;
+}
+
+.reference-thumbnail-wrap:hover .thumbnail-reorder-button,
+.reference-thumbnail-wrap:focus-within .thumbnail-reorder-button{
+  opacity: 1;
+  visibility: visible;
+}
+
+.thumbnail-reorder-button:disabled{
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.thumbnail-reorder-button:not(:disabled):hover{
+  background: rgb(0 0 0 / 68%);
+}
+
+.thumbnail-reorder-button:focus-visible{
+  outline: 2px solid var(--pop-violet);
+  outline-offset: 2px;
+}
+
 .reference-thumbnail:hover,
 .reference-thumbnail:focus-visible{
   border-color: var(--pop-violet);
@@ -294,6 +341,7 @@
 }
 
 .color-input-row{
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -302,6 +350,44 @@
   border-radius: 999px;
   background: #c9d2da;
   font-weight: 500;
+}
+
+.color-input-row.has-remove-color:hover,
+.color-input-row.has-remove-color:focus-within{
+  padding-right: 46px;
+}
+
+.color-remove-button{
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #aeb9c2;
+  color: #171717;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.color-input-row:hover .color-remove-button,
+.color-input-row:focus-within .color-remove-button{
+  opacity: 1;
+}
+
+.color-remove-button:hover{
+  background: #98a5af;
+}
+
+.color-remove-button:focus-visible{
+  outline: 2px solid var(--pop-violet);
+  outline-offset: 2px;
 }
 
 .variant-colors{
@@ -354,12 +440,12 @@
   font-size: 24px;
 }
 
-.advert-settings{
+.product-settings{
   display: grid;
   gap: 16px;
 }
 
-.advert-visibility,
+.product-visibility,
 .tag-field{
   display: flex;
   flex-wrap: wrap;
@@ -367,7 +453,7 @@
   gap: 10px 16px;
 }
 
-.advert-visibility label{
+.product-visibility label{
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -650,7 +736,7 @@
 }
 
 @media (max-width: 760px){
-  .create-advert-container{
+  .product-editor-container{
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: 20px 16px 36px;

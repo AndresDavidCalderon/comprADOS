@@ -82,7 +82,7 @@ export default function AdvertsManager() {
                         <h1>Anuncios</h1>
                         <button onClick={() => {setCurrentPage('create'); setEditingProduct(null)}} className="btn btn-primary">Publicar nuevo anuncio</button>
                         <h2>Visibles</h2>
-                        <div className="advert-list">
+                        <div className="managed-product-list">
                             {VisibleAdverts.map(advert => (
                                 <AdvertCard 
                                     key={advert.id} 
@@ -96,7 +96,7 @@ export default function AdvertsManager() {
                             {VisibleAdverts.length === 0 && <p>No hay anuncios visibles</p>}
                         </div>
                         <h2>Ocultos</h2>
-                        <div className="advert-list">
+                        <div className="managed-product-list">
                             {nonVisibleAdverts.map(advert => (
                                 <AdvertCard 
                                     key={advert.id} 
@@ -122,5 +122,5 @@ export default function AdvertsManager() {
                 return null
         }
     }
-    return <div className="adverts-manager">{page()}</div>
+    return <div className="product-manager">{page()}</div>
 }

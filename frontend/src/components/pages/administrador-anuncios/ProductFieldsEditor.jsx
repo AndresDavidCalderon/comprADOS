@@ -39,8 +39,8 @@ export default function ProductFieldsEditor({
         </select>
       </label>
 
-      <div className="advert-settings">
-        <div className="advert-visibility">
+      <div className="product-settings">
+        <div className="product-visibility">
           <span className="field-title"><span className="material-symbols-outlined" aria-hidden="true">visibility</span>Visibilidad del anuncio *</span>
           <div>
             <label>
