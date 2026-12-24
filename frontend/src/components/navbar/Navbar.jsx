@@ -95,7 +95,7 @@ export default function Navbar({ onLoginClick, onNavigate, onCartClick, cartCoun
                 aria-controls="nav-categories"
                 onClick={() => setMenuOpen((o) => !o)}
               >
-                <span class="material-symbols-outlined">
+                <span className="material-symbols-outlined notranslate" translate="no">
                 menu
                 </span>
               </button>

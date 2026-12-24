@@ -41,7 +41,7 @@ export default function ProductFieldsEditor({
 
       <div className="product-settings">
         <div className="product-visibility">
-          <span className="field-title"><span className="material-symbols-outlined" aria-hidden="true">visibility</span>Visibilidad del anuncio *</span>
+          <span className="field-title"><span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">visibility</span>Visibilidad del anuncio *</span>
           <div>
             <label>
               <input
@@ -67,7 +67,7 @@ export default function ProductFieldsEditor({
         </div>
 
         <div className="tag-field">
-          <span className="field-title"><span className="material-symbols-outlined" aria-hidden="true">sell</span>Palabras clave</span>
+          <span className="field-title"><span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">sell</span>Palabras clave</span>
           <div className="selected-tags-list">
             {draft.tags.map((tag) => (
               <span className="selected-tag-chip" key={tag}>
