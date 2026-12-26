@@ -5,7 +5,7 @@ export default function FieldTitle({ icon, title, onSetOverride, required = fals
     return (
         <div className={className}>
             <div className="field-title-main">
-            <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+            <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">{icon}</span>
             {title} {required && <span className="required-asterisk">*</span>}
             </div>
             {onSetOverride && (

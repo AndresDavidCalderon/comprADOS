@@ -46,14 +46,14 @@ export default function PhotoListEditor({
     <div>
       <div className="image-heading-row">
         <h2 className="image-section-title">
-          {hasMultipleVariants && <span className="material-symbols-outlined" aria-hidden="true">alt_route</span>}
+          {hasMultipleVariants && <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">alt_route</span>}
           Imagen de referencia
         </h2>
         <label
           className={`image-upload-button ${isUploadingPhotos ? "is-uploading" : ""}`}
           title={isUploadingPhotos ? "Espera mientras se suben las imágenes." : "Agrega fotos a la variante seleccionada."}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">
+          <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">
             {isUploadingPhotos ? "progress_activity" : "add"}
           </span>
           {isUploadingPhotos ? (
@@ -86,7 +86,7 @@ export default function PhotoListEditor({
               title="Quitar la imagen de referencia"
               aria-label="Quitar la imagen de referencia"
             >
-              <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+              <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">delete</span>
             </button>
           </>
         ) : (
@@ -97,7 +97,7 @@ export default function PhotoListEditor({
       </div>
       <div className="other-images-heading">
         <h3 className="image-section-title">
-          {hasMultipleVariants && <span className="material-symbols-outlined" aria-hidden="true">alt_route</span>}
+          {hasMultipleVariants && <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">alt_route</span>}
           Otras imágenes
         </h3>
       </div>
@@ -123,7 +123,7 @@ export default function PhotoListEditor({
                   title={`Mover foto ${photoIndex + 2} a la izquierda`}
                   aria-label={`Mover foto ${photoIndex + 2} a la izquierda`}
                 >
-                  <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                  <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">chevron_left</span>
                 </button>
                 <button
                   type="button"
@@ -133,7 +133,7 @@ export default function PhotoListEditor({
                   title={`Mover foto ${photoIndex + 2} a la derecha`}
                   aria-label={`Mover foto ${photoIndex + 2} a la derecha`}
                 >
-                  <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                  <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">chevron_right</span>
                 </button>
               </>
             )}
@@ -144,7 +144,7 @@ export default function PhotoListEditor({
               title={`Quitar foto ${photoIndex + 2}`}
               aria-label={`Quitar foto ${photoIndex + 2}`}
             >
-              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+              <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">close</span>
             </button>
           </div>
         ))}
