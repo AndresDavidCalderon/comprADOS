@@ -47,7 +47,7 @@ export default function VariantEditor({ values, actions }) {
       <div className="variant-editor-list-heading">
         {hasMultipleVariants && <h3>Variantes</h3>}
         <button type="button" className="materials-add-btn" onClick={addVariant} title="Añade otra variante.">
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">add</span>
           Añadir variante
         </button>
       </div>
@@ -88,7 +88,7 @@ export default function VariantEditor({ values, actions }) {
                 title={`Eliminar variante ${activeVariantIndex + 1}`}
                 aria-label={`Eliminar variante ${activeVariantIndex + 1}`}
               >
-                <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">delete</span>
               </button>
             </div>
           )}
@@ -110,7 +110,7 @@ export default function VariantEditor({ values, actions }) {
           {variantKind === "color" && (
             <div className="form-label" role="group" aria-label="Colores de la variante">
               <span className="field-title">
-                <span className="material-symbols-outlined" aria-hidden="true">format_color_fill</span>
+                <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">format_color_fill</span>
                 Colores de la variante
               </span>
               <div className="variant-colors">
@@ -136,13 +136,13 @@ export default function VariantEditor({ values, actions }) {
                         aria-label={`Quitar color ${colorIndex + 1}`}
                         title={`Quitar color ${colorIndex + 1}`}
                       >
-                        <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                        <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">delete</span>
                       </button>
                     )}
                   </div>
                 ))}
                 <button type="button" className="materials-add-btn" onClick={addVariantColor} title="Añade otro color a esta variante.">
-                  <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                  <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">add</span>
                   Añadir color
                 </button>
               </div>
@@ -267,7 +267,7 @@ export default function VariantEditor({ values, actions }) {
                 title="Escribe un material y presiona Enter o el botón Agregar."
               />
               <button type="button" className="materials-add-btn" onClick={addMaterial} title="Agrega este material a la variante.">
-                <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">add</span>
               </button>
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function VariantEditor({ values, actions }) {
                 checked={selectedVariant.is_showcase}
                 onChange={(event) => setVariantProperty("is_showcase", event.target.checked)}
               />
-              <span className="material-symbols-outlined" aria-hidden="true">{selectedVariant.is_showcase ? "check_box" : "check_box_outline_blank"}</span>
+              <span className="material-symbols-outlined notranslate" translate="no" aria-hidden="true">{selectedVariant.is_showcase ? "check_box" : "check_box_outline_blank"}</span>
               Variante de muestra
             </label>
           )}
