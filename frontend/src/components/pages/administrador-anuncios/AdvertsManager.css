@@ -8,3 +8,30 @@
 .product-manager{
     padding:10px
 }
+
+.advert-actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.advert-action-btn{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.advert-action-btn .material-symbols-outlined{
+    font-size: 20px;
+    line-height: 1;
+}
+
+.advert-list-state{
+    margin: 16px 0;
+    font-size: 1rem;
+}
+
+.advert-list-error{
+    color: #c0392b;
+}

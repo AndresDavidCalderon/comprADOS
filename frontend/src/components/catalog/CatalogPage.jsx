@@ -22,8 +22,8 @@ export default function CatalogPage({ title, subtitle, category}) {
         }
         const data = await response.json()
         setProducts(data.filter((product) => !product.is_hidden))
-      } catch (fetchError) {
-        setError(fetchError.message)
+      } catch {
+        setError("Ocurrió un error detrás de escenas.")
         setProducts([])
       } finally {
         setLoading(false)

@@ -1,10 +1,11 @@
 import "./CreateAdvert.css";
-import { useState,useContext } from "react";
+import { useState,useContext,useEffect,useRef } from "react";
 import "@/buttons.css"
 import ApiContext from "@/context/ApiContext";
 import PhotoListEditor from "./PhotoListEditor";
 import ProductFieldsEditor from "./ProductFieldsEditor";
 import VariantEditor from "./VariantEditor";
+import { saveAdvertDraft, clearAdvertDraft } from "@/utils/advertDraft";
 
 const formatThousands = (digits) => {
   if (!digits) return "";
@@ -25,11 +26,11 @@ const getInitialVariantKind = (product) => {
 }
 
 
-export default function CreateAdvert({onPublish,editingProduct}) {
+export default function CreateAdvert({onPublish,editingProduct,initialDraft}) {
   const singleExistingVariant = editingProduct?.variants?.length === 1 ? editingProduct.variants[0] : null;
   const [selectingTags, setSelectingTags] = useState(false);
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
-  const [productDraft, setProductDraft] = useState(() => ({
+  const [productDraft, setProductDraft] = useState(() => initialDraft?.productDraft ?? ({
     name: editingProduct?.name ?? "",
     description: singleExistingVariant?.description ?? editingProduct?.description ?? "",
     materials: singleExistingVariant?.materials ?? editingProduct?.materials ?? [],
@@ -41,27 +42,58 @@ export default function CreateAdvert({onPublish,editingProduct}) {
   }));
   const { name, description, materials, price, category, variant_kind: variantKind } = productDraft;
   const [materialInput, setMaterialInput] = useState("");
-  const [priceInput, setPriceInput] = useState(singleExistingVariant || editingProduct
-    ? formatThousands(String(singleExistingVariant?.price ?? editingProduct.price))
-    : "");
-  const [variants, setVariants] = useState(() => editingProduct?.variants?.length
-    ? editingProduct.variants.map((variant) => ({
-      ...variant,
-      color_data: editingProduct.variant_kind === "color"
-        ? variant.color_data?.length ? [...variant.color_data] : ["#d9d9d9"]
-        : null,
-      description_override: editingProduct.variants.length === 1 ? null : variant.description_override ?? null,
-      price_override: editingProduct.variants.length === 1 ? null : variant.price_override ?? null,
-      materials_override: editingProduct.variants.length === 1 ? null : variant.materials_override ?? null,
-    }))
-    : [{ color_data: null, quantity: 0, photos: [], description_override: null, price_override: null, materials_override: null, is_showcase: true }]
-  );
+  const [priceInput, setPriceInput] = useState(() => {
+    if (initialDraft) return initialDraft.priceInput ?? "";
+    return singleExistingVariant || editingProduct
+      ? formatThousands(String(singleExistingVariant?.price ?? editingProduct.price))
+      : "";
+  });
+  const [variants, setVariants] = useState(() => {
+    if (initialDraft) return initialDraft.variants;
+    return editingProduct?.variants?.length
+      ? editingProduct.variants.map((variant) => ({
+        ...variant,
+        color_data: editingProduct.variant_kind === "color"
+          ? variant.color_data?.length ? [...variant.color_data] : ["#d9d9d9"]
+          : null,
+        description_override: editingProduct.variants.length === 1 ? null : variant.description_override ?? null,
+        price_override: editingProduct.variants.length === 1 ? null : variant.price_override ?? null,
+        materials_override: editingProduct.variants.length === 1 ? null : variant.materials_override ?? null,
+      }))
+      : [{ color_data: null, quantity: 0, photos: [], description_override: null, price_override: null, materials_override: null, is_showcase: true }];
+  });
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(() => {
+    if (initialDraft) return initialDraft.selectedVariantIndex ?? 0;
     const showcaseIndex = editingProduct?.variants?.findIndex((variant) => variant.is_showcase) ?? -1;
     return showcaseIndex >= 0 ? showcaseIndex : 0;
   });
   const [choosingVariantKind, setChoosingVariantKind] = useState(false);
   const { apiUrl } = useContext(ApiContext);
+
+  // Front-end only draft: continuously persist the editor state to local
+  // storage so an accidental refresh does not lose work.
+  // - Editing an already-published advert never creates a draft (and must not
+  //   clear a pre-existing one).
+  // - A new, untouched advert (default state) does not create a draft either;
+  //   only a real change away from the initial state is persisted.
+  const publishedRef = useRef(false);
+  const initialSnapshotRef = useRef(null);
+  if (initialSnapshotRef.current === null) {
+    initialSnapshotRef.current = JSON.stringify({ productDraft, variants, priceInput, selectedVariantIndex });
+  }
+  useEffect(() => {
+    if (publishedRef.current) return;
+    if (editingProduct) return;
+    const snapshot = JSON.stringify({ productDraft, variants, priceInput, selectedVariantIndex });
+    if (snapshot === initialSnapshotRef.current) return;
+    saveAdvertDraft({
+      editingProductId: null,
+      productDraft,
+      variants,
+      priceInput,
+      selectedVariantIndex,
+    });
+  }, [editingProduct, productDraft, variants, priceInput, selectedVariantIndex]);
   const selectedVariant = variants[selectedVariantIndex] ?? variants[0];
   const activeVariantIndex = variants[selectedVariantIndex] ? selectedVariantIndex : 0;
   const hasMultipleVariants = variants.length > 1;
@@ -314,6 +346,13 @@ export default function CreateAdvert({onPublish,editingProduct}) {
         body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error("No se pudo guardar el producto.");
+      // Stop the auto-save effect from re-persisting on the way out.
+      publishedRef.current = true;
+      // Only publishing a new advert consumes the draft. Editing an already
+      // published advert must leave any existing draft untouched.
+      if (!editingProduct) {
+        clearAdvertDraft();
+      }
       alert(editingProduct ? "Producto actualizado exitosamente" : "Producto publicado exitosamente");
       onPublish();
     } catch (error) {
