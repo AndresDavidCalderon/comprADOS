@@ -1,6 +1,18 @@
 import FieldTitle from "./FieldTitle";
 import VariantColorCircle from "../../VariantColorCircle";
 
+// El backend define el precio como NUMERIC(12, 2): 12 dígitos en total con 2
+// decimales, es decir, un máximo de 10 dígitos enteros (9.999.999.999,99).
+const MAX_PRICE = 9_999_999_999.99;
+
+const priceExceedsLimit = (rawValue) => {
+  if (rawValue === "" || rawValue === null || rawValue === undefined) return false;
+  const numericValue = typeof rawValue === "number"
+    ? rawValue
+    : Number(String(rawValue).replace(/\./g, ""));
+  return Number.isFinite(numericValue) && numericValue > MAX_PRICE;
+};
+
 export default function VariantEditor({ values, actions }) {
   const {
     variants,
@@ -213,6 +225,9 @@ export default function VariantEditor({ values, actions }) {
                 onChange={handlePriceChange}
                 title="Indica el precio base en pesos colombianos."
               />
+            )}
+            {priceExceedsLimit(priceIsOwn ? selectedVariant.price_override : priceInput) && (
+              <p className="field-error" role="alert">El precio es demasiado alto</p>
             )}
           </div>
 
