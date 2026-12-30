@@ -26,3 +26,12 @@
     font-size: 20px;
     line-height: 1;
 }
+
+.advert-list-state{
+    margin: 16px 0;
+    font-size: 1rem;
+}
+
+.advert-list-error{
+    color: #c0392b;
+}
