@@ -76,8 +76,7 @@ const basicColorName = (hex) => {
   if (hue < 15 || hue >= 345) return 'rojo'
   if (hue < 45) return 'naranja'
   if (hue < 70) return 'amarillo'
-  if (hue < 170) return 'verde'
-  if (hue < 200) return 'turquesa'
+  if (hue < 185) return 'verde'
   if (hue < 255) return 'azul'
   if (hue < 315) return 'morado'
   return 'rosa'
@@ -94,7 +93,6 @@ const basicColorSynonyms = {
   naranja: ['naranja', 'anaranjado'],
   amarillo: ['amarillo'],
   verde: ['verde'],
-  turquesa: ['turquesa', 'verde', 'azul'],
   azul: ['azul'],
   morado: ['morado', 'púrpura', 'purpura', 'violeta', 'violáceo', 'violaceo'],
   rosa: ['rosa', 'rosado'],
