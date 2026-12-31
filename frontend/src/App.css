@@ -4,6 +4,23 @@
   box-sizing: border-box;
 }
 
+:root {
+  /* Altura aproximada de la navbar; la navbar la actualiza con su valor real.
+     Este valor por defecto evita un salto en el primer render del hero. */
+  --navbar-height: 96px;
+}
+
+/* El panel lateral móvil se oculta con translateX(100%), quedando fuera del
+   viewport a la derecha; sin contener el desbordamiento genera scroll
+   horizontal. En dispositivos reales el contenedor de scroll es <html>, así
+   que la contención debe aplicarse ahí. Usamos overflow-x: clip (en vez de
+   hidden) para no crear un contenedor de scroll que rompa el position: sticky
+   de la navbar. */
+html {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: "Montserrat", sans-serif;
   font-optical-sizing: auto;
@@ -11,6 +28,8 @@ body {
   font-style: normal;
   background: #fafafa;
   color: #333;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 .cta-btn {

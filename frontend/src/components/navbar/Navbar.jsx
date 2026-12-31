@@ -1,4 +1,4 @@
-import { useState, useContext } from 'react'
+import { useState, useContext, useEffect, useRef } from 'react'
 import './Navbar.css'
 import '../../context/AuthContext'
 import AuthContext from '../../context/AuthContext'
@@ -8,13 +8,39 @@ import {TextField} from "@mui/material"
 import icono from "@/assets/icono.png"
 import hamburguer from "@/assets/hamburguer.svg"
 
-export default function Navbar({ onLoginClick, onNavigate, onCartClick, cartCount = 0, search, currentPage}) {
+export default function Navbar({ onLoginClick, onNavigate, onCartClick, cartCount = 0, search, currentPage, hidden = false, openMenuSignal = 0, openSearchSignal = 0}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searching, setSearching] = useState(false)
   const auth = useContext(AuthContext)
   const { checkOutEnabled } = useContext(cartContext)
   const [searchTerm, setSearchTerm] = useState('')
- 
+  const navRef = useRef(null)
+
+  // Publica la altura real de la navbar como variable CSS para que el hero
+  // pueda compensarla con margin-top negativo y ocupar todo el viewport.
+  useEffect(() => {
+    const node = navRef.current
+    if (!node) return
+    const publishHeight = () => {
+      document.documentElement.style.setProperty('--navbar-height', `${node.offsetHeight}px`)
+    }
+    publishHeight()
+    const observer = new ResizeObserver(publishHeight)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  // La hamburguesa del hero pide abrir el menú móvil. Ignoramos el valor inicial.
+  // Diferimos el setState para no dispararlo de forma síncrona dentro del efecto.
+  useEffect(() => {
+    if (openMenuSignal > 0) queueMicrotask(() => setMenuOpen(true))
+  }, [openMenuSignal])
+
+  // La lupa del hero pide revelar la navbar y activar la búsqueda.
+  useEffect(() => {
+    if (openSearchSignal > 0) queueMicrotask(() => setSearching(true))
+  }, [openSearchSignal])
+
   // Navega y cierra el menú móvil
   const go = (page) => {
     onNavigate(page)
@@ -28,7 +54,7 @@ export default function Navbar({ onLoginClick, onNavigate, onCartClick, cartCoun
   }
 
   return (
-    <nav className={`navbar${menuOpen ? ' open' : ''}`}>
+    <nav ref={navRef} className={`navbar${menuOpen ? ' open' : ''}${hidden && !menuOpen && !searching ? ' navbar-hidden' : ''}`}>
       <div className="navbar-container">
         <div className="nav-top">
           <div className={`nav-brand ${searching ? 'hide-on-search' : ''}`} onClick={handleHome}>

@@ -3,24 +3,150 @@ import Collares from '../../collares/Collares'
 import Manillas from '../../manillas/Manillas'
 import Aretes from '../../aretes/Aretes'
 import { productCatalog } from '@/data/products'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import searchIcon from "@/assets/search.svg"
+import hamburguer from "@/assets/hamburguer.svg"
+import david1 from "@/assets/showreel/david1.jpg"
+import david2 from "@/assets/showreel/david2.jpg"
+import david3 from "@/assets/showreel/david3.jpg"
+import laura from "@/assets/showreel/laura.jpg"
 
-export default function Welcome({addToCart}) {
-    const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+const showreelImages = [david1, david2, david3]
+const REEL_INTERVAL_MS = 4000
+
+export default function Welcome({ addToCart, onNavigate, onLoginClick, onHeroVisibilityChange, onOpenMenu, onOpenSearch }) {
+    const [activeImage, setActiveImage] = useState(0)
+    const heroRef = useRef(null)
+
+    // Rota las imágenes del reel.
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setActiveImage((current) => (current + 1) % showreelImages.length)
+        }, REEL_INTERVAL_MS)
+        return () => clearInterval(timer)
+    }, [])
+
+    // Informa a la app cuándo el hero está a la vista para ocultar/mostrar la navbar.
+    // Usamos histéresis (dos umbrales distintos para ocultar vs. mostrar) para
+    // evitar el parpadeo cuando el usuario se detiene justo en la transición.
+    useEffect(() => {
+        const node = heroRef.current
+        if (!node || typeof onHeroVisibilityChange !== 'function') return
+
+        // Zona muerta: la navbar se oculta mientras el fondo del hero esté por
+        // debajo de HIDE_AT, y solo reaparece cuando el hero casi se ha ido
+        // (bottom <= SHOW_AT). Entre ambos umbrales se conserva el estado.
+        const SHOW_AT = 100
+        const HIDE_AT = 320
+        // Estado deseado (hero a la vista => navbar oculta). Lo calculamos de
+        // forma idempotente y lo empujamos siempre, para sincronizar aunque
+        // el contenido bajo el hero cambie de altura (p. ej. si el backend
+        // falla y la página queda demasiado corta para hacer scroll).
+        let heroInView = true
+        let frame = 0
+
+        const evaluate = () => {
+            frame = 0
+            const { bottom } = node.getBoundingClientRect()
+            if (bottom <= SHOW_AT) {
+                heroInView = false
+            } else if (bottom >= HIDE_AT) {
+                heroInView = true
+            }
+            // Si está entre umbrales, mantiene el valor previo (histéresis).
+            onHeroVisibilityChange(heroInView)
+        }
+
+        const onScroll = () => {
+            if (frame) return
+            frame = requestAnimationFrame(evaluate)
+        }
+
+        evaluate()
+        window.addEventListener('scroll', onScroll, { passive: true })
+        window.addEventListener('resize', onScroll)
+        // El contenido bajo el hero puede cambiar de altura tras cargar (o
+        // fallar) el backend; observamos el documento para reevaluar entonces.
+        const resizeObserver = new ResizeObserver(onScroll)
+        resizeObserver.observe(document.documentElement)
+
+        return () => {
+            window.removeEventListener('scroll', onScroll)
+            window.removeEventListener('resize', onScroll)
+            resizeObserver.disconnect()
+            if (frame) cancelAnimationFrame(frame)
+        }
+    }, [onHeroVisibilityChange])
+
+    const go = (page) => {
+        if (typeof onNavigate === 'function') onNavigate(page)
+    }
 
     return (
         <>
-            {!heroVideoFailed && (
-                <div className="home-video-container">
-                    <video autoPlay muted loop className="home-video" onError={() => setHeroVideoFailed(true)}>
-                        <source src="https://f005.backblazeb2.com/file/ados-video-bucker/hero-video.webm" type="video/webm" />
-                    </video>
-                    <header className="home-header">
-                        <h1>Bienvenidos a <span>ADOS Me Gusta</span></h1>
-                        <p>Inspirados en tí</p>
-                    </header>
+            <section className="hero" ref={heroRef} aria-label="Bienvenida">
+                <div className="hero-controls">
+                    <button
+                        type="button"
+                        className="hero-icon-btn hero-search-btn"
+                        aria-label="Buscar"
+                        title="Buscar"
+                        onClick={() => onOpenSearch?.()}
+                    >
+                        <img src={searchIcon} alt="" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="hero-icon-btn hero-account-btn"
+                        aria-label="Mi cuenta"
+                        title="Mi cuenta"
+                        onClick={() => onLoginClick?.()}
+                    >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        className="hero-icon-btn hero-menu-btn"
+                        aria-label="Abrir menú"
+                        title="Abrir menú"
+                        onClick={() => onOpenMenu?.()}
+                    >
+                        <img src={hamburguer} alt="" aria-hidden="true" />
+                    </button>
                 </div>
-            )}
+
+                <div className="hero-content">
+                    <div className="hero-title-card">
+                        <h1>Bienvenidos a ADOS</h1>
+                    </div>
+
+                    <div className="hero-copy">
+                        <div className="hero-subtitle-card">
+                            <p>Encuentra piezas hechas a mano con diseños únicos</p>
+                        </div>
+                        <nav className="hero-categories" aria-label="Categorías">
+                            <button type="button" className="hero-category-btn" onClick={() => go('collares')}>COLLARES</button>
+                            <button type="button" className="hero-category-btn" onClick={() => go('manillas')}>MANILLAS</button>
+                            <button type="button" className="hero-category-btn" onClick={() => go('aretes')}>ARETES</button>
+                        </nav>
+                    </div>
+
+                    <div className="hero-reel" aria-hidden="true">
+                        {showreelImages.map((image, index) => (
+                            <img
+                                key={image}
+                                src={image}
+                                alt=""
+                                className={`hero-reel-image ${index === activeImage ? 'is-active' : ''}`}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </section>
+
             <Collares
                 products={productCatalog.collares.products}
                 onAddToCart={addToCart}

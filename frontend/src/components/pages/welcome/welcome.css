@@ -1,48 +1,224 @@
-
-.home-header {
-  display:flex;
-  flex-direction: column;
-  position: absolute;
+.hero {
+  position: relative;
+  /* Sube bajo la navbar (que siempre reserva su altura) para ocupar todo el
+     viewport. La navbar se desliza encima sin empujar el contenido. */
+  margin-top: calc(-1 * var(--navbar-height, 0px));
+  min-height: 100vh;
+  width: 100%;
+  background: var(--comfy-beige);
+  display: flex;
+  align-items: center;
   justify-content: center;
-  text-align: left;
-  width:100%;
-  height:100%;
-  padding: 40px 20px 10px;
-  top: 30%;
-  left: 0;
+  padding: clamp(16px, 4vw, 48px);
+  overflow: hidden;
 }
 
-.home-header > p {
-  color:white;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  font-size: 2rem;
+/* Controles flotantes arriba a la derecha (la navbar está oculta sobre el hero) */
+.hero-controls {
+  position: absolute;
+  top: clamp(14px, 2.5vw, 28px);
+  right: clamp(14px, 2.5vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 5;
 }
 
-.home-header h1 {
-  font-size: min(4rem,10vw);
-  color:white;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  font-weight: bold;
-  margin-bottom: 12px;
+.hero-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 8px;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--unofficial-gray);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
 }
 
-.home-header h1 span {
-  white-space: nowrap;
+.hero-icon-btn:hover {
+  background: #f2f2f2;
+  transform: scale(1.05);
 }
 
-.home-video {
+.hero-icon-btn img,
+.hero-icon-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* La hamburguesa solo aparece en móvil */
+.hero-menu-btn {
+  display: none;
+}
+
+.hero-content {
+  width: 100%;
+  max-width: 1500px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  column-gap: clamp(24px, 5vw, 72px);
+  row-gap: clamp(18px, 3vw, 34px);
+  align-items: center;
+}
+
+/* El título ocupa su propia fila, centrado sobre ambas columnas, y abarca
+   al menos el 70% del ancho del viewport */
+.hero-title-card {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(1200px, 92%);
+  min-width: 70vw;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vw, 22px);
+}
+
+.hero-title-card,
+.hero-subtitle-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+}
+
+.hero-title-card {
+  padding: clamp(14px, 2.5vw, 24px) clamp(20px, 3vw, 40px);
+  text-align: center;
+}
+
+.hero-title-card h1 {
+  margin: 0;
+  color: var(--pop-violet);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  line-height: 1.05;
+}
+
+.hero-subtitle-card {
+  padding: clamp(14px, 2vw, 22px) clamp(18px, 2.5vw, 30px);
+  align-self: flex-start;
+}
+
+.hero-subtitle-card p {
+  margin: 0;
+  color: var(--unofficial-gray);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+  line-height: 1.2;
+}
+
+.hero-categories {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vw, 16px);
+  margin-top: 4px;
+}
+
+.hero-category-btn {
+  border: none;
+  cursor: pointer;
+  background: var(--salmon);
+  color: var(--unofficial-gray);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  padding: clamp(12px, 1.6vw, 18px);
+  border-radius: 14px;
+  box-shadow: 0 8px 18px rgba(217, 115, 115, 0.3);
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-category-btn:hover {
+  background: var(--lipstick-red);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(166, 50, 81, 0.35);
+}
+
+.hero-category-btn:active {
+  transform: translateY(0);
+}
+
+/* Reel de imágenes (reemplaza la imagen estática del boceto) */
+.hero-reel {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 60vh, 620px);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  background: var(--sunset-yellow);
+}
+
+.hero-reel-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.9s ease, transform 6s ease;
 }
 
-.home-video-container {
-  display: flex;
-  justify-content: stretch;
-  align-items: stretch;
-  position: relative;
-  height: 90vh;
-  width: 100%;
-  overflow: hidden;
-  margin-bottom: 20px;
+.hero-reel-image.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Móvil / pantallas angostas: apilar y mostrar solo la hamburguesa */
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .hero {
+    min-height: 100svh;
+    padding: clamp(16px, 5vw, 32px);
+  }
+
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: clamp(18px, 5vw, 32px);
+  }
+
+  /* Apilado en móvil: título arriba, luego el reel, luego copia y botones */
+  .hero-title-card {
+    order: -2;
+    justify-self: stretch;
+    width: auto;
+    min-width: 0;
+  }
+
+  .hero-reel {
+    order: -1;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .hero-search-btn,
+  .hero-account-btn {
+    display: none;
+  }
+
+  .hero-menu-btn {
+    display: inline-flex;
+  }
+
+  .hero-controls {
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-reel-image {
+    transition: opacity 0.3s ease;
+    transform: none;
+  }
+  .hero-reel-image.is-active {
+    transform: none;
+  }
 }

@@ -24,6 +24,11 @@ function App() {
   const [currentPage, setCurrentPage] = useState('home')
   const [showLogin, setShowLogin] = useState(false)
   const [isCartOpen, setIsCartOpen] = useState(false)
+  // Arranca en true: la app inicia en 'home' con el hero arriba, así evitamos
+  // que la navbar parpadee y empuje el layout antes de que el observer dispare.
+  const [heroVisible, setHeroVisible] = useState(true)
+  const [menuOpenSignal, setMenuOpenSignal] = useState(0)
+  const [searchOpenSignal, setSearchOpenSignal] = useState(0)
   const previousCartAmount = useRef(0)
   const { apiUrl } = useContext(ApiContext)
   const { cartItems, setCartItems, addToCart, incrementQuantity, decrementQuantity, checkOutEnabled, formEnabled } = useContext(cartContext)
@@ -152,7 +157,14 @@ function App() {
           return <Search term={searchTerm} />
       default:
         return (
-          <Welcome onAddToCart={addToCart} />
+          <Welcome
+            addToCart={addToCart}
+            onNavigate={setCurrentPage}
+            onLoginClick={() => setShowLogin(true)}
+            onHeroVisibilityChange={setHeroVisible}
+            onOpenMenu={() => setMenuOpenSignal((count) => count + 1)}
+            onOpenSearch={() => setSearchOpenSignal((count) => count + 1)}
+          />
         )
     }
   }
@@ -218,6 +230,9 @@ function App() {
         cartCount={cartCount}
         search={search}
         currentPage={currentPage}
+        hidden={currentPage === 'home' && heroVisible}
+        openMenuSignal={menuOpenSignal}
+        openSearchSignal={searchOpenSignal}
       />
       {renderPage()}
       {checkOutEnabled && (
