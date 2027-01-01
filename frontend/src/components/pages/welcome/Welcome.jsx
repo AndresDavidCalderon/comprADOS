@@ -18,13 +18,15 @@ export default function Welcome({ addToCart, onNavigate, onLoginClick, onHeroVis
     const [activeImage, setActiveImage] = useState(0)
     const heroRef = useRef(null)
 
-    // Rota las imágenes del reel.
+    // Rota las imágenes del reel. Depende de activeImage para que, al
+    // seleccionar una foto manualmente, el temporizador se reinicie y no salte
+    // de inmediato a la siguiente.
     useEffect(() => {
-        const timer = setInterval(() => {
+        const timer = setTimeout(() => {
             setActiveImage((current) => (current + 1) % showreelImages.length)
         }, REEL_INTERVAL_MS)
-        return () => clearInterval(timer)
-    }, [])
+        return () => clearTimeout(timer)
+    }, [activeImage])
 
     // Informa a la app cuándo el hero está a la vista para ocultar/mostrar la navbar.
     // Usamos histéresis (dos umbrales distintos para ocultar vs. mostrar) para
@@ -134,15 +136,29 @@ export default function Welcome({ addToCart, onNavigate, onLoginClick, onHeroVis
                         </nav>
                     </div>
 
-                    <div className="hero-reel" aria-hidden="true">
+                    <div className="hero-reel">
                         {showreelImages.map((image, index) => (
                             <img
                                 key={image}
                                 src={image}
                                 alt=""
+                                aria-hidden="true"
                                 className={`hero-reel-image ${index === activeImage ? 'is-active' : ''}`}
                             />
                         ))}
+                        <div className="hero-reel-dots" role="tablist" aria-label="Seleccionar foto">
+                            {showreelImages.map((image, index) => (
+                                <button
+                                    key={image}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={index === activeImage}
+                                    aria-label={`Ver foto ${index + 1}`}
+                                    className={`hero-reel-dot ${index === activeImage ? 'is-active' : ''}`}
+                                    onClick={() => setActiveImage(index)}
+                                />
+                            ))}
+                        </div>
                     </div>
                 </div>
             </section>

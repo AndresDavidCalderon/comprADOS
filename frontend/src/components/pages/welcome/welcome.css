@@ -173,6 +173,39 @@
   transform: scale(1);
 }
 
+/* Puntitos para seleccionar la foto que se está viendo */
+.hero-reel-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(12px, 2vw, 20px);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hero-reel-dot {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.hero-reel-dot:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.hero-reel-dot.is-active {
+  background: #fff;
+  transform: scale(1.25);
+}
+
 /* Móvil / pantallas angostas: apilar y mostrar solo la hamburguesa */
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .hero {
