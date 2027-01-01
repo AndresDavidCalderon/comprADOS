@@ -19,6 +19,7 @@ import Aretes from './components/aretes/Aretes'
 import Search from '@/components/pages/search/Search'
 import { productCatalog } from './data/products'
 import { closestSpanishColorName } from './utils/colors'
+import Footer from './components/footer/Footer'
 
 function App() {
   const [currentPage, setCurrentPage] = useState('home')
@@ -222,7 +223,7 @@ function App() {
   }
 
   return (
-    <>
+    <div className="app-shell">
       <Navbar
         onLoginClick={() => setShowLogin(true)}
         onNavigate={setCurrentPage}
@@ -234,7 +235,8 @@ function App() {
         openMenuSignal={menuOpenSignal}
         openSearchSignal={searchOpenSignal}
       />
-      {renderPage()}
+      <main className="app-content">{renderPage()}</main>
+      <Footer />
       {checkOutEnabled && (
         <CartDrawer
           isOpen={isCartOpen}
@@ -250,7 +252,7 @@ function App() {
       <Detalles />
       <WhatsAppButton />
       {showLogin && <Login onClose={() => setShowLogin(false)} onNavigate={setCurrentPage}  />}
-    </>
+    </div>
   )
 }
 

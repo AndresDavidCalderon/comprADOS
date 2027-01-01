@@ -32,6 +32,16 @@ body {
   max-width: 100%;
 }
 
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-content {
+  flex: 1;
+}
+
 .cta-btn {
   background: linear-gradient(135deg, #7a2d4f, #5a1f3d);
   color: white;
